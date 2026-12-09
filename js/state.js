@@ -12,7 +12,7 @@ const PREFIX='dnp_v7_state_';
 const DEBOUNCE=450;
 const PRESETS={'minggu_ini':1,'minggu_lalu':1,'2_minggu':1,'bulan_ini':1,'bulan_lalu':1,'semua':1,'kustom':1};
 const RELATIVE={'minggu_ini':1,'minggu_lalu':1,'2_minggu':1,'bulan_ini':1,'bulan_lalu':1};
-const BASEMAPS={'esri':1,'google':1,'eox':1,'wayback':1};
+const BASEMAPS={'esri':1,'google':1,'eox':1,'wayback':1,'drone':1};
 const CATS={'Planting':1,'Stake Out':1,'Lubang Tanam':1,'OFF Planting':1,'Plan Titik Tanam':1};
 const ACTS_OK={'lc':1,'rumpukan':1,'sto':1,'planting':1,'jalan':1,'drain':1,'statuslahan':1};
 /* Pad longgar di sekitar bbox Batas Kebun DNP (~104.43–104.46, -3.724–-3.699) */

@@ -88,6 +88,8 @@ function load(id){const s=A.st[id];if(s.promise)return s.promise;const L=LAY[id]
    s.layer=buildLayer(L,L.fmt==='pts'?d:(s.feats?{type:'FeatureCollection',features:s.feats}:d));s.loadMs=Math.round(performance.now()-s.t0);return s},e=>{s.promise=null;s.error=e;throw e})
   .finally(()=>{loadNames.delete(dispName(L));rowBusy(id,false);chip()});
  return s.promise}
+function userEv(ids,on){document.dispatchEvent(new CustomEvent('atlas:user',{detail:{ids,on:!!on}}))}
+const NOREST=id=>!!(LAY[id]&&(LAY[id].p17||id==='jalan_lokal'));
 function effective(id){const s=A.st[id];return s.own&&s.anc.every(g=>g.on)}
 function apply(id){const s=A.st[id],L=LAY[id],eff=effective(id);
  if(eff){const go=()=>{if(!effective(id)||s.added)return;const t=performance.now();s.layer.addTo(map);s.added=true;s.addMs=Math.round(performance.now()-t);labelsOn(id,true);scheduleLegend();document.dispatchEvent(new CustomEvent('atlas:layer',{detail:{id,on:true}}))};
@@ -105,7 +107,7 @@ function ptSw(sy,w,h){if(!sy)return'';if(sy.t==='c')return`<circle cx="${w/2}" c
  const sv=sy.svg.replace(/width="[^"]*" height="[^"]*"/,'width="48" height="48"');return`<image href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(sv)}" x="${w/2-6}" y="${h/2-6}" width="12" height="12"/>`}
 function swatch(id,w,h){const L=LAY[id];w=w||24;h=h||12;const op=L.op<1?` opacity="${L.op}"`:'';let inner='';
  if(L.kind==='pts'){const c=L.classes.find(x=>x.drawn&&x.n>0)||L.classes[0];return `<svg class="atl-sw" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${ptSw(c.sym,w,h)}</svg>`}
- if(L.kind==='poly'){const c=L.classes.find(x=>x.drawn)||L.classes[0],s=c.leaflet;inner=`<rect x=".8" y=".8" width="${w-1.6}" height="${h-1.6}" rx="1.5" fill="${s.fillOpacity>0?s.fillColor:'none'}" stroke="${s.color}" stroke-width="${Math.min(Math.max(s.weight,.8),2.4)}"/>`}
+ if(L.kind==='poly'){const c=L.classes.find(x=>x.drawn)||L.classes[0],s=c.leaflet;inner=`<rect x=".8" y=".8" width="${w-1.6}" height="${h-1.6}" rx="1.5" fill="${s.fillOpacity>0?s.fillColor:'none'}"${s.fillOpacity>0&&s.fillOpacity<1?` fill-opacity="${s.fillOpacity}"`:''} stroke="${s.color}" stroke-width="${Math.min(Math.max(s.weight,.8),2.4)}"/>`}
  else if(L.kind==='line'){inner=L.classes[0].leaflet.polylines_bottom_to_top.map(s=>`<line x1="0" y1="${h/2}" x2="${w}" y2="${h/2}" stroke="${s.color}" stroke-width="${Math.min(s.weight,h-3)}" stroke-linecap="${s.lineCap}"${s.dashArray?` stroke-dasharray="${s.dashArray}"`:''}/>`).join('')}
  else{const lf=L.classes[0].leaflet;if(lf.type==='L.circleMarker')inner=`<circle cx="${w/2}" cy="${h/2}" r="${Math.max(lf.radius*1.6,3)}" fill="${lf.fillColor}" stroke="${lf.color}" stroke-width="1"/>`;
   else{const f=(lf.html.match(/fill="(#[0-9a-f]{6})"/)||[])[1]||'#e60000';inner=`<svg x="${w/2-6}" y="${h/2-6}" width="12" height="12" viewBox="0 0 17 17"><path d="M6 6 L5.98 0 L10.98 0 L11 6 L17 6 L17 11 L11 11 L11 17 L6 17 L6 11 L0 11.02 L0 6.02Z" fill="${f}" stroke="#000" stroke-width=".8"/></svg>`}}
@@ -143,8 +145,8 @@ function buildControl(bases){
   ctlEl.querySelector('.atl-x').onclick=close;map.on('click',close);
   if(window.matchMedia('(hover:hover) and (pointer:fine)').matches){ctlEl.addEventListener('mouseenter',open);ctlEl.addEventListener('mouseleave',close)}
   ctlEl.addEventListener('change',e=>{const t=e.target;
-   if(t.dataset.l){setLayerOn(t.dataset.l,t.checked)}
-   else if(t.dataset.gc!=null){setGroupOn(+t.dataset.gc,t.checked)}
+   if(t.dataset.l){setLayerOn(t.dataset.l,t.checked);userEv([t.dataset.l],t.checked)}
+   else if(t.dataset.gc!=null){setGroupOn(+t.dataset.gc,t.checked);userEv(layerIdsOf(nodes[+t.dataset.gc]),t.checked)}
    else if(t.dataset.b!=null){const ks=Object.keys(bases);ks.forEach((k,i)=>{if(i===+t.dataset.b){if(!map.hasLayer(bases[k]))map.addLayer(bases[k])}else if(map.hasLayer(bases[k]))map.removeLayer(bases[k])})}
    else if(t.dataset.op!=null){const o=A.ops[+t.dataset.op];t.checked?map.addLayer(o.layer):map.removeLayer(o.layer)}});
   ctlEl.addEventListener('click',e=>{const b=e.target.closest('.atl-car');if(b){const n=nodes[+b.dataset.car];n.collapsed=!n.collapsed;refreshTOC()}});
@@ -171,10 +173,10 @@ function restoreLgStore(){
   const st=loadLgStore();if(!st)return;
   if(st.layers)Object.keys(st.layers).forEach(id=>{
     if(!A.st[id]||!LAY[id])return;const o=st.layers[id];
-    if(typeof o.on==='boolean')A.st[id].own=o.on;
+    if(typeof o.on==='boolean'&&!NOREST(id))A.st[id].own=o.on;   // v10: layer progres & Jalan Lokal tidak dipulihkan dari state lama
     if(typeof o.op==='number'&&isFinite(o.op))LAY[id].op=Math.max(0,Math.min(1,o.op));
   });
-  if(st.groups)nodes.forEach((n,i)=>{const v=st.groups[n.name+'@'+i];if(typeof v==='boolean')n.on=v});
+  if(st.groups)nodes.forEach((n,i)=>{if(layerIdsOf(n).some(NOREST))return;const v=st.groups[n.name+'@'+i];if(typeof v==='boolean')n.on=v});
   if(typeof st.collapsed==='boolean')lgState.all=st.collapsed;
 }
 function layerIdsOf(n,out){out=out||[];if(n.t==='l')out.push(n.id);else(n.ch||[]).forEach(c=>layerIdsOf(c,out));return out}
@@ -213,7 +215,7 @@ function legendClassRows(id){const L=LAY[id];
  if(L.render==='unique_value'||L.render==='unique')return L.classes.filter(c=>c.drawn).map(c=>({label:c.label,c}));
  return []}
 function swatchClass(id,c){const L=LAY[id];if(L.kind==='pts')return `<svg class="atl-sw" width="24" height="12" viewBox="0 0 24 12" aria-hidden="true">${ptSw(c.sym,24,12)}</svg>`;if(L.kind!=='poly')return swatch(id);const s=c.leaflet,w=24,h=12;const op=L.op<1?` opacity="${L.op}"`:'';
- return `<svg class="atl-sw" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"${op}><rect x=".8" y=".8" width="${w-1.6}" height="${h-1.6}" rx="1.5" fill="${s.fillOpacity>0?s.fillColor:'none'}" stroke="${s.color}" stroke-width="${Math.min(Math.max(s.weight,.8),2.4)}"/></svg>`}
+ return `<svg class="atl-sw" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"${op}><rect x=".8" y=".8" width="${w-1.6}" height="${h-1.6}" rx="1.5" fill="${s.fillOpacity>0?s.fillColor:'none'}"${s.fillOpacity>0&&s.fillOpacity<1?` fill-opacity="${s.fillOpacity}"`:''} stroke="${s.color}" stroke-width="${Math.min(Math.max(s.weight,.8),2.4)}"/></svg>`}
 function hasSlider(L){return L&&(L.kind==='poly'||L.kind==='line')}
 function opSlider(id){const L=LAY[id],v=Math.round((L.op==null?1:L.op)*100);
  return hasSlider(L)?`<input type="range" class="lg-op" data-op="${id}" min="0" max="100" step="1" value="${v}" aria-label="Opasitas ${esc(dispName(L))}" title="Opasitas ${v}%">`:''}
@@ -237,14 +239,14 @@ function legend(){const host=document.getElementById('lgAtlas');if(!host)return;
 function bindLegend(lg){
  lg.addEventListener('click',e=>{
   const z=e.target.closest('[data-z]');if(z){e.preventDefault();e.stopPropagation();if(z.dataset.z==='l')zoomToLayer(z.dataset.zv);else if(z.dataset.z==='g')zoomToGroup(+z.dataset.zv);return}
-  const all=e.target.closest('[data-lg]');if(all){e.preventDefault();e.stopPropagation();all.dataset.lg==='all'?showAll():hideAll();legend();return}
+  const all=e.target.closest('[data-lg]');if(all){e.preventDefault();e.stopPropagation();all.dataset.lg==='all'?showAll():hideAll();userEv(Object.keys(A.st),all.dataset.lg==='all');legend();return}
   const b=e.target.closest('[data-lk]');if(!b||b.disabled)return;
   if(e.target.closest('input,label,.lg-op,.lg-zbtn'))return;
   const k=b.dataset.lk;lgState[k]=!(lgState[k]!=null?lgState[k]:(k[0]==='l'?false:!mobile()));legend()});
  lg.addEventListener('change',e=>{const t=e.target;
   if(t.classList.contains('lg-op')||t.dataset.op){setOpacity(t.dataset.op,t.value/100);t.title='Opasitas '+t.value+'%';return}
-  if(t.dataset.l){setLayerOn(t.dataset.l,t.checked);legend()}
-  else if(t.dataset.gc!=null){const st=groupCheckState(+t.dataset.gc);setGroupOn(+t.dataset.gc,st!=='all');legend()}});
+  if(t.dataset.l){setLayerOn(t.dataset.l,t.checked);userEv([t.dataset.l],t.checked);legend()}
+  else if(t.dataset.gc!=null){const st=groupCheckState(+t.dataset.gc);setGroupOn(+t.dataset.gc,st!=='all');userEv(layerIdsOf(nodes[+t.dataset.gc]),st!=='all');legend()}});
  lg.addEventListener('input',e=>{const t=e.target;if(t.classList.contains('lg-op')||t.dataset.op){setOpacity(t.dataset.op,t.value/100);t.title='Opasitas '+t.value+'%'}})}
 function legendInit(){const lg=document.querySelector('.legend');if(!lg||document.getElementById('lgAtlas'))return;
  const old=document.getElementById('lgBatas');if(old){const r=old.closest('.lg-row');const nx=r&&r.nextElementSibling;r&&r.remove();if(nx&&/Blok Kebun/.test(nx.textContent))nx.remove()}

@@ -278,7 +278,7 @@ function renderTanam(){
   <div class="foot">Hitungan = jumlah titik layer <b>Realisasi Titik Tanam</b> (SHP dedup; 1 titik = 1 kode pokok) per jenis (field <i>Name</i>) dan <i>Bulan</i>. Format kode pokok: <b>B11/R001/02</b> (blok / baris 3 digit / pohon 2 digit). Kode blok pada Kode_Pokok (mis. <b>B11</b>) cocok dengan <i>No_Blok</i> pada blok_sawit.geojson (diverifikasi spasial). *Titik plan = jumlah titik tahap “Plan Titik Tanam” (pada layer Realisasi Titik Tanam, hasil dedup) per blok, <b>informasi saja</b>: bukan target resmi, tidak dipakai untuk persentase capaian (Planting, Stake Out, Lubang Tanam, OFF hanya angka realisasi).</div></div></div></div>`;
  wireSort(pane,'tanam');pane.querySelectorAll('tr[data-hl]').forEach(r=>r.onkeydown=rowKeyHandler);
  $('tnCat').onchange=e=>{A.tnCat=e.target.value;renderTab()};
- $('chkTanam').onchange=e=>{if(window.Atlas)Atlas.setVisible('titik_tanam_realisasi',e.target.checked)};
+ $('chkTanam').onchange=e=>{if(window.Atlas){Atlas.setVisible('titik_tanam_realisasi',e.target.checked);if(window.Kegiatan&&Kegiatan.markMan)Kegiatan.markMan(['titik_tanam_realisasi'],e.target.checked)}};
  $('csvTanam').onclick=()=>csv([['Blok'].concat(cols.slice(1,-2).map(c=>c.t),['Total','Titik_plan_info'])].concat(rows.map(r=>['Blok '+r.no].concat(cols.slice(1,-2).map(c=>r[c.k]),[r.tot,r.rencana]))),`realisasi_tanam_${A.tnCat}_${stamp()}.csv`);
  markSel();
 }

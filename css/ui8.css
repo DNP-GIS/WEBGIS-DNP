@@ -392,3 +392,9 @@ body.ui8 #actHero .info-pairs .ip b{font-size:15px}
 body.ui8 .m-only{display:none!important}
 @media (max-width:760px){body.ui8 .m-only{display:inline-flex!important;align-items:center;justify-content:center;margin-top:8px;min-height:40px}body.ui8 .d-only{display:none}}
 @media (min-width:761px){body.ui8 #p-tren>.two-col{grid-template-columns:1.35fr 1fr}}
+/* v10: sisa melebihi luas blok */
+#p-blok .over{color:#b54708;font-weight:700;white-space:nowrap}
+@media (max-width:760px){
+ #p-blok .dt td:first-child{white-space:normal;min-width:92px;max-width:130px;line-height:1.25}
+ #p-blok .dt th{white-space:normal;min-width:58px;vertical-align:bottom;line-height:1.2}
+}

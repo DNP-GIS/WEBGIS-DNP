@@ -29,6 +29,15 @@ window.BASEMAP_CFG={
     maxNativeZoom:15, /* z15 tajam; z16–17 masih 200 tetapi tampak interpolasi */
     attribution:'Sentinel-2 cloudless © EOX IT Services GmbH, data © Copernicus Sentinel. Lisensi: cek eox.at (beberapa versi CC BY-NC-SA 4.0 — atribusi wajib, batasan non-komersial mungkin berlaku).'
   },
+  drone:{
+    id:'drone',
+    label:'Drone Nov 2026',
+    index:'drone_index.json',
+    minZoom:14,
+    maxNativeZoom:19, /* resolusi efektif 0.28 m/px (lihat REPORT v10) */
+    bounds:[104.432203, -3.724616, 104.463537, -3.697893],
+    attribution:'Foto udara drone Nov 2026 © PT Dwi Nagarta Palma'
+  },
   wayback:{
     id:'wayback',
     label:'Esri Wayback',

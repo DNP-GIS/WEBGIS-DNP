@@ -4,7 +4,7 @@
 const C=()=>window.BASEMAP_CFG||{};
 const KEY=()=>C().storeKey||'dnp_v7_basemap';
 const MZ=()=>C().mapMaxZoom||21;
-const IDS=['esri','google','wayback','eox'];
+const IDS=['esri','google','wayback','eox','drone'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const tglLab=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d);return m?`${+m[3]} ${BLN[+m[2]-1]} ${m[1]}`:d};
@@ -23,6 +23,25 @@ function waybackOf(date){
   const rs=waybackReleases();
   return rs.find(r=>r.date===date)||rs[0]||null;
 }
+/* v10: basemap "Drone Nov 2026" — tile WEBP terenkripsi (data/drone_<z>_<x>_<y>.json.enc), dibuka dengan Vault (DEK sesi login).
+   Hanya tile yang ada di indeks (data/drone_index.json.enc) yang diminta; di luar area foto tampil Esri World Imagery. */
+function droneLayer(cfg,under){
+  const D=cfg.drone;let idx=null,idxP=null;
+  const getIdx=()=>idxP||(idxP=window.Vault.getJSON('data/'+D.index).then(j=>{idx={};Object.keys(j.t).forEach(z=>{idx[z]=new Set(j.t[z])});return idx}));
+  const G=window.L.GridLayer.extend({
+    createTile(c,done){
+      const img=document.createElement('img');img.alt='';img.setAttribute('role','presentation');
+      getIdx().then(ix=>{const s=ix[c.z];const k=c.x+'_'+c.y;
+        if(!s||!s.has(k)){done(null,img);return}
+        return window.Vault.getJSON('data/drone_'+c.z+'_'+k+'.json').then(o=>{
+          const bin=atob(o.b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+          const url=URL.createObjectURL(new Blob([u],{type:o.m||'image/webp'}));
+          img.onload=()=>{URL.revokeObjectURL(url);done(null,img)};img.onerror=()=>{URL.revokeObjectURL(url);done(null,img)};img.src=url})
+      }).catch(e=>done(e,img));
+      return img}});
+  const b=D.bounds;
+  const g=new G({maxZoom:MZ(),minZoom:D.minZoom,maxNativeZoom:D.maxNativeZoom,bounds:window.L.latLngBounds([b[1],b[0]],[b[3],b[2]]),attribution:D.attribution,className:'bm-drone',zIndex:2});
+  return window.L.layerGroup([under,g])}
 function ensureLayers(){
   const cfg=C();
   if(!layers.esri){
@@ -37,6 +56,7 @@ function ensureLayers(){
     const x=cfg.eox;
     layers.eox=mkTile(x.url,{maxNativeZoom:x.maxNativeZoom,attribution:x.attribution,className:'bm-eox'});
   }
+  if(!layers.drone&&cfg.drone){const e=cfg.esri;layers.drone=droneLayer(cfg,mkTile(e.url,{maxNativeZoom:e.maxNativeZoom,attribution:e.attribution,className:'bm-esri'}))}
   if(!layers.wayback){
     const w=cfg.wayback,r=waybackOf(waybackDate)||waybackReleases()[0];
     waybackDate=r?r.date:waybackDate;
@@ -69,6 +89,7 @@ function labelOf(id){
   if(id==='esri')return C().esri.label;
   if(id==='google')return C().google.label;
   if(id==='eox')return C().eox.label;
+  if(id==='drone')return C().drone?C().drone.label:'Drone';
   if(id==='wayback')return C().wayback.label+(waybackDate?' · '+tglLab(waybackDate):'');
   return id;
 }
@@ -97,6 +118,7 @@ function panelHtml(){
     ${item('google',cfg.google.label,gNote)}
     ${item('wayback',cfg.wayback.label,`<select id="bmWayback" class="bm-sel" aria-label="Rilis Wayback">${opt}</select>`)}
     ${item('eox',cfg.eox.label)}
+    ${cfg.drone?item('drone',cfg.drone.label,`<small class="bm-note">Foto drone kebun (s/d zoom ${cfg.drone.maxNativeZoom}); di luar area foto: Esri.</small>`):''}
   </div>`;
 }
 

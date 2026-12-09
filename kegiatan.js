@@ -167,7 +167,7 @@ function lyBox(a){const host=$('actLy');if(!host)return;
   host.innerHTML=`<div class="ly-hint">Layer peta: Realisasi Titik Tanam (termasuk Plan sebagai referensi, bukan target)</div>`+
    chk('titik_tanam_realisasi','Tampilkan layer',onLay)+
    cats.map(([cat,lab])=>`<label><input type="checkbox" data-cat="${esc(cat)}" ${!K.excl.has(cat)?'checked':''}> ${esc(lab)}</label>`).join('');
-  host.querySelectorAll('[data-ly]').forEach(i=>i.onchange=()=>Atlas.setVisible('titik_tanam_realisasi',i.checked));
+  host.querySelectorAll('[data-ly]').forEach(i=>i.onchange=()=>{markMan(['titik_tanam_realisasi'],i.checked);Atlas.setVisible('titik_tanam_realisasi',i.checked)});
   host.querySelectorAll('[data-cat]').forEach(i=>i.onchange=()=>{if(i.checked)K.excl.delete(i.dataset.cat);else K.excl.add(i.dataset.cat);if(Atlas.isShown('titik_tanam_realisasi')){const a=ACT[K.sel];Atlas.setPointFilter('titik_tanam_realisasi',(a&&isTanamAct(a))?pointPred(a):tanamFlt)}syncEyes()});
   return}
  const LYS={lc:[['land_clearing','Land Clearing']],rumpukan:[['rumpukan','Rumpukan']],sto:[['sto','STO – Stake Out Surveyor']],
@@ -175,7 +175,7 @@ function lyBox(a){const host=$('actLy');if(!host)return;
   jalan:[['jalan_realisasi','Jalan realisasi'],['jalan_rencana','Jalan rencana (Plan Road)'],['jalan_maintenance','Maintenance Road']],
   drain:[['drain_realisasi','Drain realisasi'],['drain_rencana','Rencana Drain']]}[a.id]||a.layers.map(id=>[id,id]);
  host.innerHTML=`<div class="ly-hint">Toggle layer di peta untuk kegiatan ini</div>`+LYS.map(([id,lab])=>chk(id,lab,Atlas.st[id]?Atlas.isShown(id):false)).join('');
- host.querySelectorAll('[data-ly]').forEach(i=>i.onchange=()=>{Atlas.setVisible(i.dataset.ly,i.checked);syncEyes()})}
+ host.querySelectorAll('[data-ly]').forEach(i=>i.onchange=()=>{markMan([i.dataset.ly],i.checked);Atlas.setVisible(i.dataset.ly,i.checked);syncEyes()})}
 
 // ---- Filter (blok, rentang tanggal global, Rumpukan juga alat & operator) ----
 K.gflt={};
@@ -202,7 +202,7 @@ function applyMapFlt(a){if(!window.Atlas||!a)return;lyrIds(a).forEach(id=>{const
   if(a.noDate){Atlas.setFeatures(id,local?s.data.features.filter(ft=>matchFltBase(ft.properties,f)):s.data.features);return}
   Atlas.setFeatures(id,sdOn?(local?s.data.features.filter(ft=>matchFltBase(ft.properties,f)):s.data.features):(fltActive(f)?s.data.features.filter(ft=>matchFlt(ft.properties,f)):s.data.features))}})}
 function layerReady(id){const s=Atlas.st[id];return !!(s&&(s.pts||(s.data&&s.data.features)))}
-async function ensureAndApply(a,forceLoad){if(!window.Atlas||!a)return;const ids=lyrIds(a);const need=ids.filter(id=>!layerReady(id));if(need.length&&(forceLoad||fltActive(fltOf(a.id)))){await Promise.all(need.map(id=>((Atlas.ensure||(x=>Atlas.setVisible(x,true)))(id)).catch(()=>null)));need.forEach(id=>{if(Atlas.st[id]&&!Atlas.isShown(id))Atlas.setVisible(id,true)})}restoreAllLayers();applyMapFlt(a);syncEyes()}
+async function ensureAndApply(a,forceLoad){if(!window.Atlas||!a)return;const ids=lyrIds(a);const need=ids.filter(id=>!layerReady(id));if(need.length&&(forceLoad||fltActive(fltOf(a.id)))){await Promise.all(need.map(id=>((Atlas.ensure||(x=>Atlas.setVisible(x,true)))(id)).catch(()=>null)));need.forEach(id=>{if(Atlas.st[id]&&!Atlas.isShown(id)&&wantOn(id)!==false)Atlas.setVisible(id,true)})}restoreAllLayers();applyMapFlt(a);syncEyes()}
 function featProps(id){const s=Atlas.st[id];if(!s)return null;if(s.pts){const o=[];for(let i=0;i<s.pts.n;i++)o.push(Atlas.rowProps(s.pts,i));return o}if(s.data&&s.data.features)return s.data.features.map(f=>f.properties);return null}
 function filteredProps(a){const f=fltOf(a.id);let all=[];let ready=true;lyrIds(a).forEach(id=>{const arr=featProps(id);if(!arr){ready=false;return}arr.forEach(p=>all.push(p))});if(!ready&&!all.length)return null;if(isTanamAct(a)&&a.cat)all=all.filter(p=>catOf(p)===a.cat);return all.filter(p=>a.noDate?matchFltBase(p,f):matchFlt(p,f))}
 function uniqClean(id,field){const arr=featProps(id);if(!arr)return[];const s=new Set(arr.map(p=>cleanVal(p[field])));
@@ -290,19 +290,31 @@ function placeDetail(){const wrap=$('actDetailWrap');if(!wrap)return;
  try{card&&card.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}}
 function openAct(id,toggle){
  if(toggle&&K.sel===id){closeAct();return}
- K.sel=id;K.csel=csTab(id);setDk(id,true);selCards();placeDetail();
+ K.sel=id;K.csel=csTab(id);setDk(id,true);syncLayers();selCards();placeDetail();
  const a=ACT[id],force=a&&a.id==='rumpukan';
  ensureAndApply(a,!!force).then(()=>{if(K.sel===id&&a&&a.id!=='lc'){lyBox(a);genStats(a);syncEyes()}})}
 function closeAct(){K.sel=null;selCards();placeDetail();restoreAllLayers();syncEyes()}
 K.openAct=openAct;K.closeAct=closeAct;
 // ---- toggle layer peta per kegiatan ----
+// ---- v10: sinkron kegiatan terpilih ↔ layer progres di peta & legenda (permintaan Dwi 9 Des 2026 14:35 WIB) ----
+// Layer progres = semua layer grup "01 PROGRESS". Yang tampil: layer milik kegiatan aktif + yang dinyalakan manual.
+// Layer konteks (Batas, Blok, Stage, DAS, Banjir, Sungai, Benchmark, dll.) tidak diubah oleh sinkron.
+// Pilihan manual (centang legenda/daftar layer, tombol mata, kotak layer di panel) berlaku selama sesi; tidak disimpan ke localStorage.
+const PROG=['titik_tanam_realisasi','sto','jalan_maintenance','jalan_realisasi','jalan_rencana','drain_realisasi','drain_rencana','rumpukan','land_clearing','status_lahan_dnp'];
+K.PROG=PROG;K.man={};
+const activeAct=()=>(K.sel&&ACT[K.sel])?K.sel:(K.dk&&ACT[K.dk]?K.dk:'lc');
+function wantOn(id){if(!PROG.includes(id))return null;if(id in K.man)return K.man[id];const a=ACT[activeAct()];return !!(a&&a.layers.includes(id))}
+function syncLayers(){if(!window.Atlas||!Atlas.st)return;PROG.forEach(id=>{const s=Atlas.st[id];if(!s)return;const on=wantOn(id);if(!!s.own!==on)Atlas.setVisible(id,on)});if(typeof syncEyes==='function')syncEyes()}
+function markMan(ids,on){(ids||[]).forEach(id=>{if(PROG.includes(id))K.man[id]=!!on})}
+K.syncLayers=syncLayers;K.activeAct=activeAct;K.markMan=markMan;K.wantOn=wantOn;
+document.addEventListener('atlas:user',e=>{const d=e.detail||{};markMan(d.ids,d.on)});
 const tanamFlt=p=>!K.excl.has(CATMAP[p.Name]||p.Name);
 function eyeOn(a){if(a.cat)return Atlas.isShown('titik_tanam_realisasi')&&!K.excl.has(a.cat);const main=a.id==='jalan'?['jalan_realisasi','jalan_rencana']:a.layers;return main.every(l=>Atlas.st[l]&&Atlas.isShown(l))}
 function syncEyes(){document.querySelectorAll('.act-eye').forEach(b=>{const a=ACT[b.dataset.eye],on=eyeOn(a);b.setAttribute('aria-pressed',on);b.classList.toggle('on',on)})}
 function toggleEye(id){const a=ACT[id],on=!eyeOn(a);
- if(a.cat){if(on){K.excl.delete(a.cat);Atlas.setPointFilter('titik_tanam_realisasi',tanamFlt);Atlas.setVisible('titik_tanam_realisasi',true)}
+ if(a.cat){if(on){K.excl.delete(a.cat);Atlas.setPointFilter('titik_tanam_realisasi',tanamFlt);markMan(['titik_tanam_realisasi'],true);Atlas.setVisible('titik_tanam_realisasi',true)}
   else{K.excl.add(a.cat);Atlas.setPointFilter('titik_tanam_realisasi',tanamFlt);}}
- else{const main=a.id==='jalan'?['jalan_realisasi','jalan_rencana']:a.layers;main.forEach(l=>Atlas.setVisible(l,on))}
+ else{const main=a.id==='jalan'?['jalan_realisasi','jalan_rencana']:a.layers;markMan(main,on);main.forEach(l=>Atlas.setVisible(l,on))}
  syncEyes()}
 document.addEventListener('atlas:layer',()=>{syncEyes();document.querySelectorAll('[data-ly]').forEach(i=>{if(i.dataset.ly&&Atlas.st[i.dataset.ly])i.checked=Atlas.isShown(i.dataset.ly)})});
 // ---- kurva ----
@@ -339,13 +351,14 @@ function renderPB(){const pane=$('p-pb');if(!K.P){pane.innerHTML='<div class="em
 
 function boot(){
  if(!A.ready){setTimeout(boot,120);return}
- Vault.getJSON('data/progres.json?v=202612091400').then(P=>{K.P=P;K.F=figures(P);
+ Vault.getJSON('data/progres.json?v=202612091600').then(P=>{K.P=P;K.F=figures(P);
   renderCards();fillDk();A.renderTab();
   const d=P.meta.tanggal_data,[y,m]=d.split('-');const per=$('periode'),up=$('lastUpd');
   if(per)per.textContent=`Periode: ${['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][m-1]} ${y}`;if(up)up.textContent=tg(d);
   if(window.DateRange&&!K._drBound){K._drBound=true;DateRange.onChange(()=>{K.refreshWeek();const a=ACT[K.sel];if(a)ensureAndApply(a,false).then(()=>genStats(a));if(window.UiState)UiState.save()})}
   K.ready=true;
   if(window.UiState){UiState.restoreKegiatan();UiState.hook()}
+  syncLayers();
   document.dispatchEvent(new CustomEvent('kegiatan:ready'))}).catch(e=>{console.warn('progres gagal',e);($('actList')||$('kpis')).innerHTML='<div class="note" style="padding:12px">Ringkasan kegiatan gagal dimuat. Muat ulang halaman.</div>'})}
 document.addEventListener('click',e=>{const z=e.target.closest('.act-zbtn');if(z){e.stopPropagation();if(window.Atlas&&Atlas.zoomToAct)Atlas.zoomToAct(z.dataset.zoom);return}const eye=e.target.closest('.act-eye');if(eye){e.stopPropagation();toggleEye(eye.dataset.eye);return}
  if(e.target.closest('.info')&&e.target.closest('.strip-item')){e.stopPropagation();return}
@@ -358,7 +371,7 @@ async function cariKode(){const q=$('kodeQ').value,res=$('kodeRes');if(!q.trim()
  const note=(n!==String(q).trim()?` (dari masukan “${esc(q.trim())}”)`:'');
  if(!r.hits.length){res.innerHTML=`<b>${n}</b>${note}: tidak ditemukan pada layer Realisasi Titik Tanam (semua tahap, termasuk Plan).`;return}
  const hs=[];r.hits.forEach(h=>{let o=hs.find(x=>x.id===h.id);if(!o)hs.push(o={id:h.id,hit:[]});o.hit.push({p:h.p})});
- hs.forEach(o=>{if(!Atlas.isShown(o.id))Atlas.setVisible(o.id,true)});
+ hs.forEach(o=>{if(!Atlas.isShown(o.id)){markMan([o.id],true);Atlas.setVisible(o.id,true)}});
  const h=r.hits[0],ll=[h.lat,h.lng];Atlas.map.setView(ll,19,{animate:false});
  setTimeout(()=>Atlas.showAttr(ll,hs),150);
  res.innerHTML=`<b>${n}</b>${note}: ${r.hits.length} titik (${hs.map(o=>Atlas.lay[o.id].name+' ×'+o.hit.length).join(', ')}).`}
@@ -381,7 +394,7 @@ const ymdF=s=>{if(!s)return'tanpa tanggal';const m=/^(\d{4})-(\d{2})-(\d{2})/.ex
 K.ymdF=ymdF;
 function wkStart(t){const d=new Date(t+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)}
 function fillDk(){const s=$('dkAct');if(!s)return;if(!s.options.length){s.innerHTML=ACTS.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');s.onchange=()=>{const v=s.value;if(K.sel!==v&&K.openAct)openAct(v,false);else setDk(v)}}if(s.value!==K.dk)s.value=K.dk}
-function setDk(id,silent){if(!ACT[id])return;K.dk=id;fillDk();if(!silent||document.body.classList.contains('dock-open'))A.renderTab()}
+function setDk(id,silent){if(!ACT[id])return;K.dk=id;fillDk();if(typeof syncLayers==='function')syncLayers();if(!silent||document.body.classList.contains('dock-open'))A.renderTab()}
 K.setDk=setDk;A.setDk=setDk;
 function isFlt(a){const f=fltOf(a.id);return a.noDate?!!(f.blok||f.peng||f.op):fltActive(f)}
 K.isFlt=isFlt;
@@ -400,7 +413,7 @@ K.dkRows=dkRows;
 const GC={},PB={};
 function gInfo(a,r){const d=DK[a.id],k=d.lyr+':'+r.i;let g=GC[k];if(g)return g;const G=A.geo;
  const M=G.toMulti(r.ft.geometry),ar=G.areaM2(M),I=G.clipX('intersection',M,A.batasM);
- g=GC[k]={M,bb:G.bboxM(M),ar,frac:ar>0&&I?Math.min(1,G.areaM2(I)/ar):0,err:!I};return g}
+ g=GC[k]={M,I,bb:G.bboxM(M),ar,frac:ar>0&&I?Math.min(1,G.areaM2(I)/ar):0,err:!I};return g}
 function blkFrac(a,r){const g=gInfo(a,r);if(g.blk)return g.blk;const G=A.geo,o={};
  A.blocks.forEach(b=>{if(!G.bbHit(g.bb,b.bb))return;const I=G.clipX('intersection',g.M,b.M);if(!I)return;const x=G.areaM2(I);if(x>0.5)o[b.i]=Math.min(1,x/g.ar)});return g.blk=o}
 function llbb(gm){let a=1e9,b=1e9,c=-1e9,d=-1e9;(gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(p=>p[0].forEach(([x,y])=>{if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}));return[a,b,c,d]}
@@ -464,23 +477,53 @@ function genTren(a){const pane='p-tren';if(needLayer(a,pane))return;
  A.drawCum($('dkSvg'),{series,ref,unit:area?'ha':'titik',dec,label:'Grafik kumulatif '+a.name});
  A.dkAgg=G}
 // ---- Per blok ----
+function blkFracIn(a,r){const g=gInfo(a,r);if(g.blkIn)return g.blkIn;const G=A.geo,o={};
+ if(!g.I||g.frac<=0)return g.blkIn=o;
+ A.blocks.forEach(b=>{if(!G.bbHit(g.bb,b.bb))return;const X=G.clipX('intersection',g.I,b.M);if(!X)return;const x=G.areaM2(X);if(x>0.5)o[b.i]=Math.min(1,x/g.ar)});return g.blkIn=o}
+// v10: kolom "% dari total" & "Jumlah poligon" diganti "% luas blok" + "Sisa belum dikerjakan" (permintaan Dwi 9 Des 2026)
 function genBlok(a){const pane='p-blok';if(a.id==='planting'){A.LC.tanam();return}if(needLayer(a,pane))return;
- const d=DK[a.id],rows=dkRows(a),area=d.kind==='poly',acc={},cls={};let out=0,tot=0;
+ const d=DK[a.id],rows=dkRows(a),area=d.kind==='poly',acc={},cls={},f=fltOf(a.id);let out=0,outIn=0,tot=0,totIn=0;
  rows.forEach(r=>{tot+=r.v;const c=cls[r.c]||(cls[r.c]={l:r.c,v:0,n:0});c.v+=r.v;c.n++;
-  if(area){const bf=blkFrac(a,r);let s=0;Object.entries(bf).forEach(([bi,fr])=>{const o=acc[bi]||(acc[bi]={v:0,n:0});o.v+=r.v*fr;o.n++;s+=fr});out+=r.v*Math.max(0,1-s)}
-  else{const bi=ptBlock(a,r);if(bi==null)out+=1;else{const o=acc[bi]||(acc[bi]={v:0,n:0});o.v+=1;o.n++}}});
- const list=Object.entries(acc).map(([bi,o])=>{const b=A.blocks[+bi];return{_i:+bi,no:b.no,label:b.label,v:o.v,n:o.n,share:tot?o.v/tot*100:0}}).filter(r=>r.v>(area?0.00005:0));
- const fv=v=>area?ha2(v):n0(v),sid='gb_'+a.id;
- const cols=[{k:'no',t:'Blok',num:true,sv:r=>r.no==null?1000+r._i:r.no,h:r=>`<b>${esc(r.label)}</b>`},{k:'v',t:area?'Luas (ha)':'Jumlah titik',num:true,f:r=>fv(r.v)},{k:'share',t:'% dari total',num:true,h:r=>`<span class="pb"><i style="width:${Math.min(r.share,100)}%"></i></span><b>${nf(r.share,1)}%</b>`},{k:'n',t:area?'Jumlah poligon':'Titik',num:true,f:r=>n0(r.n)}];
+  if(area){const g=gInfo(a,r),bf=blkFrac(a,r),bi=blkFracIn(a,r);let s=0,si=0;totIn+=r.v*g.frac;
+   Object.entries(bf).forEach(([k,fr])=>{const o=acc[k]||(acc[k]={v:0,vin:0});o.v+=r.v*fr;s+=fr});
+   Object.entries(bi).forEach(([k,fr])=>{const o=acc[k]||(acc[k]={v:0,vin:0});o.vin+=r.v*fr;si+=fr});
+   out+=r.v*Math.max(0,1-s);outIn+=r.v*Math.max(0,g.frac-si)}
+  else{const k=ptBlock(a,r);if(k==null)out+=1;else{const o=acc[k]||(acc[k]={v:0,vin:0});o.v+=1}}});
+ const PB=(K.P&&K.P.blok)||[],bkOf=i=>{const b=PB[i];return b&&b.bk_blok>0.0005?b.bk_blok:0};
+ const fb=f&&f.blok?String(f.blok):'';
+ const list=A.blocks.map(b=>{const o=acc[b.i]||{v:0,vin:0},bk=bkOf(b.i);
+   const r={_i:b.i,no:b.no,label:b.label,v:o.v,vin:o.vin,bk};
+   if(area){r.pct=bk?o.vin/bk*100:null;r.sisa=bk?bk-o.vin:null}else{r.dens=bk?o.v/bk:null}
+   return r}).filter(r=>(fb?String(r.no)===fb:true)&&(r.v>(area?0.00005:0)||r.bk>0.05));
+ const fv=v=>area?ha2(v):n0(v),sid='gb_'+a.id,dash='<span class="dash" title="Blok ini tidak punya luas di dalam Batas Kebun">—</span>';
+ const sisaH=r=>r.sisa==null?dash:(r.sisa<-0.01?`<span class="over" title="Luas kegiatan di dalam BK melebihi luas blok di dalam BK (poligon/kelas saling tumpang tindih)">lebih ${ha2(-r.sisa)}</span>`:ha2(Math.max(r.sisa,0)));
+ const cols=area?[{k:'no',t:'Blok',num:true,sv:r=>r.no==null?1000+r._i:r.no,h:r=>`<b>${esc(r.label)}</b>`},
+   {k:'v',t:'Luas (ha)',num:true,f:r=>ha2(r.v)},
+   {k:'vin',t:'Di dalam BK (ha)',num:true,f:r=>ha2(r.vin)},
+   {k:'bk',t:'Luas blok dlm BK (ha)',num:true,sv:r=>r.bk||0,h:r=>r.bk?ha2(r.bk):dash},
+   {k:'pct',t:'% luas blok',num:true,sv:r=>r.pct==null?-1:r.pct,h:r=>r.pct==null?dash:`<span class="pb"><i style="width:${Math.min(r.pct,100)}%"></i></span><b>${nf(r.pct,1)}%</b>`},
+   {k:'sisa',t:'Sisa belum dikerjakan (ha)',num:true,sv:r=>r.sisa==null?-1e9:r.sisa,h:sisaH}]
+  :[{k:'no',t:'Blok',num:true,sv:r=>r.no==null?1000+r._i:r.no,h:r=>`<b>${esc(r.label)}</b>`},
+   {k:'v',t:'Jumlah titik',num:true,f:r=>n0(r.v)},
+   {k:'bk',t:'Luas blok dlm BK (ha)',num:true,sv:r=>r.bk||0,h:r=>r.bk?ha2(r.bk):dash},
+   {k:'dens',t:'Titik per ha (info)',num:true,sv:r=>r.dens==null?-1:r.dens,h:r=>r.dens==null?dash:nf(r.dens,1)}];
  A.sort[sid]=A.sort[sid]||{k:'no',d:1};
  const sorted=A.u.sortRows(list,A.sort[sid],cols);
- const foot=`<tr><td>Di luar semua blok</td><td class="n">${fv(out)}</td><td class="n">${tot?nf(out/tot*100,1):'0,0'}%</td><td></td></tr><tr><td><b>Total</b></td><td class="n"><b>${fv(tot)}</b></td><td class="n"><b>100,0%</b></td><td class="n"><b>${n0(rows.length)}</b></td></tr>`;
+ const sBk=sorted.reduce((t,r)=>t+r.bk,0),den=fb?sBk:BKP();
+ const blkV=sorted.reduce((t,r)=>t+r.v,0),blkIn=sorted.reduce((t,r)=>t+r.vin,0);
+ const totInShown=fb?blkIn:totIn,totShown=fb?blkV:tot;
+ const foot=area?(fb?'':`<tr><td>Di luar semua blok</td><td class="n">${ha2(out)}</td><td class="n">${ha2(outIn)}</td><td></td><td></td><td></td></tr>`)+`<tr><td><b>Total${fb?' (blok terpilih)':''}</b></td><td class="n"><b>${ha2(totShown)}</b></td><td class="n"><b>${ha2(totInShown)}</b></td><td class="n"><b>${ha2(fb?sBk:BKP())}</b>${fb?'':' <small>(Batas Kebun)</small>'}</td><td class="n"><b>${den?nf(totInShown/den*100,1)+'%':'—'}</b></td><td class="n"><b>${den?ha2(Math.max(den-totInShown,0)):'—'}</b></td></tr>`
+  :(fb?'':`<tr><td>Di luar semua blok</td><td class="n">${n0(out)}</td><td></td><td></td></tr>`)+`<tr><td><b>Total${fb?' (blok terpilih)':''}</b></td><td class="n"><b>${n0(fb?blkV:tot)}</b></td><td class="n"><b>${ha2(fb?sBk:BKP())}</b></td><td class="n"><b>${den?nf((fb?blkV:(tot-out))/den,1):'—'}</b></td></tr>`;
  const cl=Object.values(cls).sort((x,y)=>y.v-x.v).map(c=>({l:c.l,v:c.v,t:fv(c.v)+(area?' ha':' titik'),s:n0(c.n)+(area?' poligon':'')}));
+ const linear=a.id==='jalan'||a.id==='drain';
+ const note=area?`<b>% luas blok</b> = luas kegiatan di dalam Batas Kebun pada blok itu ÷ luas blok di dalam Batas Kebun (basis sama dengan tab “Semua kegiatan per blok”). <b>Sisa belum dikerjakan</b> = luas blok di dalam Batas Kebun − luas kegiatan di dalam Batas Kebun pada blok itu; “lebih …” bila luas kegiatan melebihi luas blok (poligon/kelas tumpang tindih). Luas tiap poligon dibagi ke blok menurut proporsi geometri (UTM 48S), sehingga kolom Luas berjumlah sama dengan angka kartu.${linear?' Catatan: '+esc(a.name)+' berupa jalur, jadi tidak pernah menutup seluruh blok; “sisa” di sini hanya luas blok yang tidak tertutup '+esc(a.name.toLowerCase())+', bukan sisa target.':''}`
+  :`Kegiatan titik tidak punya luas, jadi <b>% luas blok</b> dan <b>sisa (ha)</b> tidak bisa dihitung. Ditampilkan jumlah titik per blok, luas blok di dalam Batas Kebun, dan <b>titik per ha</b> (jumlah titik ÷ luas blok dlm BK) sebagai informasi kepadatan, bukan target. Titik dihitung pada blok tempat titik berada di peta.`;
  $(pane).innerHTML=`<div class="two-col wide-left"><div class="card"><div class="card-h"><h4>${esc(a.name)} per blok <small>(klik baris = zoom ke blok)</small></h4><div class="card-tools"><button class="btn-mini" id="csvGb">⭳ CSV</button></div></div><div class="tscroll">${A.u.tableHTML(sid,cols,sorted,r=>r.no==null?'':'tanam:'+r.no,foot)}</div></div>
- <div class="card side-card"><div class="card-h"><h4>Per ${esc(d.clsLab.toLowerCase())}</h4></div><div class="pbody">${barsMini(cl)}</div><div class="foot">${area?'Luas tiap poligon dibagi ke blok menurut proporsi geometri yang jatuh di blok itu (UTM 48S), lalu dijumlah, sehingga total sama dengan angka kartu.':'Titik dihitung pada blok tempat titik berada di peta.'}${isFlt(a)?' Mengikuti filter.':''}</div></div></div>`;
+ <div class="card side-card"><div class="card-h"><h4>Per ${esc(d.clsLab.toLowerCase())}</h4></div><div class="pbody">${barsMini(cl)}</div><div class="foot">${note}${isFlt(a)?' Mengikuti filter.':''}</div></div></div>`;
  A.u.wireSort($(pane),sid);$(pane).querySelectorAll('tr[data-hl]').forEach(r=>r.onkeydown=A.u.rowKeyHandler);
- $('csvGb').onclick=()=>A.u.csv([['Blok',area?'Luas_ha':'Titik','Pct_total','Jumlah']].concat(sorted.map(r=>[r.label,area?r.v.toFixed(4):r.v,r.share.toFixed(2),r.n]),[['Di luar semua blok',area?out.toFixed(4):out,tot?(out/tot*100).toFixed(2):'0','']]),`${a.id}_per_blok_${A.u.stamp()}.csv`);
- A.dkBlok={id:a.id,rows:list,out,tot};A.u.markSel()}
+ $('csvGb').onclick=()=>A.u.csv(area?[['Blok','Luas_ha','Di_dalam_BK_ha','Luas_blok_dlm_BK_ha','Pct_luas_blok','Sisa_belum_dikerjakan_ha']].concat(sorted.map(r=>[r.label,r.v.toFixed(4),r.vin.toFixed(4),r.bk.toFixed(4),r.pct==null?'':r.pct.toFixed(2),r.sisa==null?'':r.sisa.toFixed(4)]),[['Di luar semua blok',out.toFixed(4),outIn.toFixed(4),'','','']])
+   :[['Blok','Jumlah_titik','Luas_blok_dlm_BK_ha','Titik_per_ha']].concat(sorted.map(r=>[r.label,r.v,r.bk.toFixed(4),r.dens==null?'':r.dens.toFixed(2)]),[['Di luar semua blok',out,'','']]),`${a.id}_per_blok_${A.u.stamp()}.csv`);
+ A.dkBlok={id:a.id,rows:list,out,outIn,tot,totIn};A.u.markSel()}
 // ---- Alat & operator ----
 function genProd(a){const P=$('p-prod');
  if(a.id!=='rumpukan'){P.innerHTML=`<div class="g-note" id="prodNa">Layer <b>${esc(a.name)}</b> tidak punya data alat (Pengerjaan) atau operator, jadi tidak ada rincian alat &amp; operator untuk kegiatan ini. Lihat tab <b>Grafik</b>, <b>Per blok</b>, atau <b>Tabel data</b>.</div>`;return}
@@ -529,7 +572,7 @@ A.TABS.prod=()=>{fillDk();dkIsLC()?A.LC.prod():genProd(ACT[K.dk])};
 A.TABS.tabel=()=>{fillDk();dkIsLC()?A.LC.tabel():genTabel(ACT[K.dk])};
 A.TABS.pb=()=>{fillDk();renderPB()};
 // ---- satu tombol Reset untuk semua filter (menu kiri) ----
-window.resetAllFilters=function(){Object.keys(K.gflt).forEach(id=>{const f=K.gflt[id];f.blok=f.peng=f.op=''});K.excl.clear();
+window.resetAllFilters=function(){Object.keys(K.gflt).forEach(id=>{const f=K.gflt[id];f.blok=f.peng=f.op=''});K.excl.clear();K.man={};syncLayers();
  if(window.resetLcFilters)window.resetLcFilters();if(window.DateRange)DateRange.clearRange();
  restoreAllLayers();if(K.sel&&ACT[K.sel]){const a=ACT[K.sel];applyMapFlt(a);lyBox(a);genStats(a)}
  if(Atlas.st.titik_tanam_realisasi&&Atlas.st.titik_tanam_realisasi.pts)Atlas.setPointFilter('titik_tanam_realisasi',tanamFlt);
