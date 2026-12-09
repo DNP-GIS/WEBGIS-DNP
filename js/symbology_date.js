@@ -83,8 +83,8 @@ function normDate(v){
  if((m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})(?!\d)/.exec(s))){const d=+m[1],mo=+m[2],y=+m[3];return validYMD(y,mo,d)?y+'-'+pad(mo)+'-'+pad(d):null}
  return null}
 function addDays(iso,n){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);if(!m)return null;const t=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]+n));return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate())}
-function fmtDate(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m?`${+m[3]} ${BLN[+m[2]-1]} ${m[1]}`:''}
-/** '1-7 Nov 2026' | '28 Okt-3 Nov 2026' | '30 Des 2026-2 Jan 2027' | '7 Nov 2026' | 'Mulai 1 Nov 2026' | 'Hingga 7 Nov 2026' */
+function fmtDate(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return m?`${m[3]}/${m[2]}/${m[1]}`:''}
+/** '01/11\u201307/11/2026' | '30/12/2026\u201302/01/2027' | '07/11/2026' | 'Mulai 01/11/2026' | 'Hingga 07/11/2026' */
 function fmtRange(from,to){
  from=normDate(from)||'';to=normDate(to)||'';
  if(from&&to&&from>to){const t=from;from=to;to=t}
@@ -93,9 +93,8 @@ function fmtRange(from,to){
  if(!from)return 'Hingga '+fmtDate(to);
  if(from===to)return fmtDate(from);
  const a=from.split('-'),b=to.split('-');
- if(a[0]===b[0]&&a[1]===b[1])return `${+a[2]}-${+b[2]} ${BLN[+b[1]-1]} ${b[0]}`;
- if(a[0]===b[0])return `${+a[2]} ${BLN[+a[1]-1]}-${+b[2]} ${BLN[+b[1]-1]} ${b[0]}`;
- return `${fmtDate(from)}-${fmtDate(to)}`}
+ if(a[0]===b[0])return `${a[2]}/${a[1]}\u2013${b[2]}/${b[1]}/${b[0]}`;
+ return `${fmtDate(from)}\u2013${fmtDate(to)}`}
 
 // ------------------------------------------------------------------ rentang
 function cleanRange(r){r=r||{};let from=normDate(r.from)||'',to=normDate(r.to)||'';if(from&&to&&from>to){const t=from;from=to;to=t}return{from,to}}

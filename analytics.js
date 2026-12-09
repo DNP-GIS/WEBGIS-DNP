@@ -4,7 +4,7 @@
 'use strict';
 const HL_COLOR='#00e5ff';
 const NAMA_KAT={'Planting':'Planting (tanam)','Stake Out':'Stake Out titik tanam','Lubang Tanam':'Lubang tanam','OFF Planting':'OFF Planting'};
-const A={ready:false,fs:[],hl:null,hlLayer:null,tab:'ring',mode:'day',sort:{blok:{k:'no',d:1},tabel:{k:'Tanggal',d:1},tanam:{k:'no',d:1}},colorBlok:false,tnCat:'Planting',showBlokAll:false};
+const A={ready:false,fs:[],hl:null,hlLayer:null,tab:'tren',mode:'day',sort:{blok:{k:'no',d:1},tabel:{k:'Tanggal',d:1},tanam:{k:'no',d:1}},colorBlok:false,tnCat:'Planting',showBlokAll:false};
 window.Analytics=A;
 const $=id=>document.getElementById(id);
 const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
@@ -44,7 +44,7 @@ A.init=function(o){
  A.blocks=(o.bl?o.bl.features:[]).map((f,i)=>{const p=f.properties,M=toMulti(f.geometry),no=p.No_Blok;
   return{i,f,M,bb:bboxM(M),no,name:p.Blok,label:no!=null?'Blok '+no:`${p.Blok} (tanpa No.)`,luas:ha(M),inBatas:ha(clip('intersection',M,A.batasM))}});
  A.lcs=o.data.features.map((f,i)=>{const M=toMulti(f.geometry);return{id:f.properties.OBJECTID,f,M,bb:bboxM(M),inter:{},interB:{},lcB:null}});
- A.byId={};A.lcs.forEach(l=>{A.byId[l.id]=l;l.lcB=clip('intersection',l.M,A.batasM);
+ A.byId={};A.lcs.forEach(l=>{A.byId[l.id]=l;l.lcB=clip('intersection',l.M,A.batasM);{const a0=areaM2(l.M);l.frac=a0>0?Math.min(1,areaM2(l.lcB)/a0):0}
   A.blocks.forEach(b=>{if(!bbHit(l.bb,b.bb))return;const I=clip('intersection',l.M,b.M);if(areaM2(I)<0.5)return;l.inter[b.i]=I;l.interB[b.i]=clip('intersection',I,A.batasM)})});
  A.initMs=Math.round(performance.now()-t0);
  Vault.getJSON('data/tanam_ringkas.json').then(j=>{A.tanam=j;if(A.tab==='tanam')renderTab()}).catch(e=>console.warn('ringkasan tanam gagal',e));
@@ -106,6 +106,7 @@ function featsFor(dim,k){
    case'day':return p.Tanggal===k;case'week':return p.Tanggal&&weekStart(p.Tanggal)===k;case'oid':return String(p.OBJECTID)===k;default:return false}})}
 const DIMLBL={code:k=>codeLbl(k),peng:k=>'Alat '+k,op:k=>'Operator '+k,tgl:k=>'Tanggal '+tgl(k),day:k=>'Tanggal '+tgl(k),week:k=>'Minggu '+tgl(k),oid:k=>'LC #'+k};
 function hlAction(key){
+ if(A.hlExt&&A.hlExt(key))return;
  const i=key.indexOf(':'),dim=key.slice(0,i),k=key.slice(i+1);
  if(dim==='blok'){const r=A.rows.find(x=>String(x.i)===k);if(!r)return;const b=A.blocks[r.i];
   const I=unionOf(A.fs.map(f=>A.byId[f.properties.OBJECTID].inter[r.i]).filter(Boolean)),ex=I.length?[multiToFeature(I)]:[];return setHL(key,r.label,[b.f],ex,[b.f])}
@@ -118,9 +119,11 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.bi[data-hl]')){e.preventDefault();hlAction(e.target.dataset.hl)}});
 
 // ---------- Dock & tab ----------
-const TABS=A.TABS={tren:renderTren,blok:renderBlok,prod:renderProd,tabel:renderTabel,tanam:renderTanam};
+const TABS=A.TABS={tren:renderTren,blok:renderBlok,prod:renderProd,tabel:renderTabel};
+A.LC={tren:renderTren,blok:renderBlok,prod:renderProd,tabel:renderTabel,tanam:()=>renderTanam()};
+const ALIAS={kurva:'tren',ring:'pb'};
 function renderTab(){if(A.ready)(TABS[A.tab]||renderTren)();markSel()}
-function showTab(t){A.tab=t;document.querySelectorAll('.dock .tab, #dock .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+function showTab(t){if(t==='tanam'){if(A.setDk)A.setDk('planting',true);t='blok'}t=ALIAS[t]||t;A.tab=t;document.querySelectorAll('.dock .tab, #dock .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
  document.querySelectorAll('#dock .pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));
  if(!document.body.classList.contains('dock-open'))setDock(true);renderTab()}
 function setDock(open){document.body.classList.toggle('dock-open',open);$('dockToggle').setAttribute('aria-expanded',open);
@@ -145,48 +148,51 @@ const rowKeyHandler=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[
 // ---------- 1. Tren LC kumulatif ----------
 function weekStart(t){const d=new Date(t+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)}
 function trendData(fs,mode){const g={};let nodate=0,nd=0;
- fs.forEach(f=>{const p=f.properties;if(!p.Tanggal){nodate+=p.Luas;nd++;return}const k=mode==='week'?weekStart(p.Tanggal):p.Tanggal;g[k]=(g[k]||0)+p.Luas});
- let c=0;return{pts:Object.keys(g).sort().map(k=>({k,add:g[k],cum:(c+=g[k])})),nodate,nd}}
+ fs.forEach(f=>{const p=f.properties,l=A.byId[p.OBJECTID],fr=l?l.frac:0;if(!p.Tanggal){nodate+=p.Luas;nd++;return}const k=mode==='week'?weekStart(p.Tanggal):p.Tanggal;const o=g[k]||(g[k]={add:0,din:0});o.add+=p.Luas;o.din+=p.Luas*fr});
+ let c=0,ci=0;return{pts:Object.keys(g).sort().map(k=>({k,add:g[k].add,cum:(c+=g[k].add),cumIn:(ci+=g[k].din)})),nodate,nd}}
 const niceStep=m=>{const p=Math.pow(10,Math.floor(Math.log10(m||1))),r=m/p;return(r<=1?1:r<=2?2:r<=2.5?2.5:r<=5?5:10)*p};
 function lcKpiHtml(){const c=(l,v,u,s)=>`<div class="ck"><span class="ck-l">${l}</span><span class="ck-v">${v}${u?`<small>${u}</small>`:''}</span>${s||''}</div>`;
- return `<div class="lc-kpis" aria-label="Indikator Land Clearing (mengikuti filter)">`+
-  c('Total LC','<span id="kTot">–</span>','ha','<span class="ck-s" id="kTotS"></span>')+c('<span id="kOctL">LC bulan berjalan</span>','<span id="kOct">–</span>','ha','<span class="ck-s" id="kOctS"></span>')+
-  c('Luas target (Batas Kebun)','<span id="kBatas">–</span>','ha','<span class="ck-s">Target LC</span>')+c('% LC / target','<span id="kPct">–</span>','%','<div class="kpi-prog"><div id="kPctBar"></div></div>')+
-  c('Jumlah blok','<span id="kBlok">–</span>','blok','<span class="ck-s" id="kBlokS"></span>')+
-  c('Rata-rata ha/hari kerja <span class="tip" tabindex="0" data-tip="Total luas LC (poligon bertanggal yang punya data alat/operator) ÷ jumlah hari kerja. Poligon tanpa data alat/operator (mis. LC s/d 31 Agu 2026) tidak dihitung.">i</span>','<span id="kAvg">–</span>','ha/hari')+
-  c('Jumlah hari kerja <span class="tip" tabindex="0" data-tip="Jumlah tanggal berbeda (kolom Tanggal) pada poligon yang punya data alat/operator. Tanggal adalah tanggal rekap/pengukuran, sehingga ini perkiraan hari kerja.">i</span>','<span id="kHari">–</span>','hari')+
-  c('Sisa area belum LC <span class="tip" tabindex="0" data-tip="Luas target − luas gabungan (union, tanpa hitung ganda) poligon LC yang berada di dalam target. Dihitung di UTM 48S dari LC terfilter.">i</span>','<span id="kSisa">–</span>','ha')+`</div>`}
+ return `<div class="lc-kpis" aria-label="Angka Land Clearing (mengikuti filter)">`+
+  c('Total','<span id="kTot">–</span>','ha','<span class="ck-s" id="kTotS"></span>')+
+  c('Di dalam Batas Kebun','<span id="kIn">–</span>','ha','<span class="ck-s"><b><span id="kPct">–</span>%</b> dari <span id="kBatas">–</span> ha</span><div class="kpi-prog"><div id="kPctBar"></div></div>')+
+  c('Di luar Batas Kebun','<span id="kOut">–</span>','ha','<span class="ck-s">tidak masuk persen</span>')+
+  c('<span id="kOctL">Minggu ini</span>','<span id="kOct">–</span>','ha','<span class="ck-s" id="kOctS"></span>')+
+  c('Sisa Batas Kebun belum LC <span class="tip" tabindex="0" data-tip="Luas Batas Kebun dikurangi luas gabungan (tanpa hitung ganda) LC terfilter yang berada di dalam Batas Kebun, dihitung di UTM 48S.">i</span>','<span id="kSisa">–</span>','ha')+`</div>`}
 function renderTren(){
  const pane=$('p-tren'),T=trendData(A.fs,A.mode);A.trend=T;
- const target=A.batasHa||0;
- pane.innerHTML=`${lcKpiHtml()}<div class="two-col"><div class="card chart-card"><div class="card-h"><h4>Tren LC kumulatif vs target</h4><div class="seg" role="group" aria-label="Agregasi"><button data-m="day" class="${A.mode==='day'?'on':''}">Per tanggal</button><button data-m="week" class="${A.mode==='week'?'on':''}">Per minggu</button></div></div><div id="trendSvg" class="svgbox"></div>
- <div class="foot one">${(window.TARGET&&TARGET.label)||('Target = luas Batas Kebun DNP ('+fmt(target)+' ha)')}.${T.nd?` Tanpa tanggal: ${T.nd} poligon, ${fmt(T.nodate)} ha (tidak digambar).`:''}</div></div>
- <div class="card"><div class="card-h"><h4>Rincian ${A.mode==='week'?'mingguan':'per tanggal'}</h4></div><div class="tscroll"><table class="dt"><thead><tr><th>${A.mode==='week'?'Minggu':'Tanggal'}</th><th class="n">+ LC (ha)</th><th class="n">Kumulatif (ha)</th><th class="n">% Target</th></tr></thead><tbody>${
- T.pts.map(p=>`<tr data-hl="${A.mode}:${p.k}" tabindex="0"><td>${tgl(p.k)}</td><td class="n">${fmt(p.add)}</td><td class="n">${fmt(p.cum)}</td><td class="n">${target?pctS(p.cum/target*100):'–'}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Tidak ada data bertanggal</td></tr>'}</tbody></table></div></div></div>`;
+ const target=A.batasHa||0,wk=A.mode==='week',pen=(window.Kegiatan&&Kegiatan.F&&Kegiatan.F.lc&&Kegiatan.F.lc.penyebut)||288.6584;
+ pane.innerHTML=`${lcKpiHtml()}<div class="two-col"><div class="card chart-card"><div class="card-h"><h4>Land Clearing kumulatif ${wk?'per minggu':'per tanggal'}</h4><div class="seg" role="group" aria-label="Agregasi"><button data-m="day" class="${!wk?'on':''}">Per tanggal</button><button data-m="week" class="${wk?'on':''}">Per minggu</button></div></div><div id="trendSvg" class="svgbox"></div>
+ <div class="foot one und">${T.nd?`<b>${T.nd}</b> poligon tanpa tanggal (${fmt(T.nodate)} ha) — tidak digambar.`:'Semua data punya tanggal.'} Garis putus-putus = luas Batas Kebun ${fmt(target)} ha.</div></div>
+ <div class="card"><div class="card-h"><h4>Rincian ${wk?'mingguan':'per tanggal'}</h4></div><div class="tscroll"><table class="dt"><thead><tr><th>${wk?'Minggu mulai':'Tanggal'}</th><th class="n">+ LC (ha)</th><th class="n">Kumulatif (ha)</th><th class="n">Kum. di dalam BK (ha)</th><th class="n">% Batas Kebun</th></tr></thead><tbody>${
+ T.pts.map(p=>`<tr data-hl="${A.mode}:${p.k}" tabindex="0"><td>${tgl(p.k)}</td><td class="n">${fmt(p.add)}</td><td class="n">${fmt(p.cum)}</td><td class="n">${fmt(p.cumIn)}</td><td class="n">${pctS(p.cumIn/pen*100)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Tidak ada data bertanggal</td></tr>'}</tbody></table></div></div></div>${A.ketHtml?A.ketHtml('lc'):''}`;
  if(window.fillKpi)window.fillKpi();
  pane.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{A.mode=b.dataset.m;renderTab()});
  pane.querySelectorAll('tr[data-hl]').forEach(r=>r.onkeydown=rowKeyHandler);
- const box=$('trendSvg'),W=Math.max(box.clientWidth,300),H=Math.max(box.clientHeight,150);
- const m={l:44,r:18,t:14,b:30},pw=W-m.l-m.r,ph=H-m.t-m.b;
- const pts=T.pts;if(!pts.length){box.innerHTML='<div class="empty" style="padding:20px">Tidak ada data bertanggal untuk digambar.</div>';return}
- const yTop=Math.max(target,pts[pts.length-1].cum)*1.08,ystep=niceStep(yTop/4),ymax=ystep*Math.ceil(yTop/ystep);
- const tms=pts.map(p=>tglNum(p.k)),t0=Math.min(...tms),t1=Math.max(...tms),span=(t1-t0)||86400000*7;
- const pad=pts.length>1?0.04*span:span/2;
- const X=t=>m.l+((t-(t0-pad))/(span+2*pad))*pw,Y=y=>m.t+ph-(y/ymax)*ph;
- let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Grafik LC kumulatif">`;
- for(let i=0;i<=8;i++){const y=ystep*i;if(y>ymax+1e-9)break;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(y)}" y2="${Y(y)}" class="gl"/><text x="${m.l-6}" y="${Y(y)+3.5}" class="ax" text-anchor="end">${fmtN(y,ystep<1?1:0)}</text>`}
- if(target&&target<=ymax)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(target)}" y2="${Y(target)}" class="tg"/><text x="${W-m.r}" y="${Y(target)-5}" class="tgl" text-anchor="end">Target: Luas Batas Kebun ${fmt(target)} ha</text>`;
- const xy=pts.map((p,i)=>[X(tms[i]),Y(p.cum)]);
- s+=`<path d="M${xy[0][0]},${Y(0)} ${xy.map(q=>'L'+q.join(',')).join(' ')} L${xy[xy.length-1][0]},${Y(0)} Z" class="ar"/><polyline points="${xy.map(q=>q.join(',')).join(' ')}" class="ln"/>`;
- let lastX=-99,lastL=-99;
- pts.forEach((p,i)=>{const[x,y]=xy[i];
-  s+=`<g class="pt" data-hl="${A.mode}:${p.k}" tabindex="0" role="button"><title>${tgl(p.k)} · +${fmt(p.add)} ha · kumulatif ${fmt(p.cum)} ha (${target?pctS(p.cum/target*100):'–'} target)</title><circle cx="${x}" cy="${y}" r="11" class="hit"/><circle cx="${x}" cy="${y}" r="4.6" class="dot"/></g>`;
-  if(x-lastL>40||i===pts.length-1){s+=`<text x="${x}" y="${y+17}" class="vl" text-anchor="middle">${fmtN(p.cum,1)}</text>`;lastL=x}
-  if(x-lastX>46||i===pts.length-1){const d=new Date(p.k+'T00:00:00Z');const lb=`${d.getUTCDate()} ${BLN[d.getUTCMonth()]}`;s+=`<text x="${x}" y="${H-10}" class="ax" text-anchor="middle">${A.mode==='week'?'Mgg '+lb:lb}</text>`;lastX=x}});
+ drawCum($('trendSvg'),{series:[{n:'Land Clearing',c:'#8a7a00',main:true,pts:T.pts.map(p=>({k:p.k,v:p.cum,add:p.add,hl:A.mode+':'+p.k}))}],ref:target?{v:target,l:'Batas Kebun '+fmt(target)+' ha'}:null,unit:'ha',dec:2,label:'Grafik Land Clearing kumulatif'});
+}
+// ---------- v9: grafik kumulatif generik (dipakai semua kegiatan) ----------
+function drawCum(box,o){if(!box)return;const W=Math.max(box.clientWidth,300),H=Math.max(box.clientHeight,170);
+ const m={l:54,r:22,t:20,b:30},pw=W-m.l-m.r,ph=H-m.t-m.b,dec=o.dec==null?2:o.dec;
+ const all=[].concat(...o.series.map(s=>s.pts));if(!all.length){box.innerHTML='<div class="empty" style="padding:20px">Tidak ada data bertanggal untuk digambar.</div>';return}
+ const tms=all.map(p=>tglNum(p.k)),t0=Math.min(...tms),t1=Math.max(...tms),span=(t1-t0)||86400000*7,pad=t1>t0?0.05*span:span/2;
+ const vmax=Math.max(...all.map(p=>p.v)),useRef=!!(o.ref&&o.ref.v>0&&o.ref.v<=Math.max(vmax,1e-9)*3);
+ const yTop=Math.max(vmax,useRef?o.ref.v:0)*1.12||1,ys=niceStep(yTop/4),ym=ys*Math.ceil(yTop/ys);
+ const X=t=>m.l+((t-(t0-pad))/(span+2*pad))*pw,Y=y=>m.t+ph-(y/ym)*ph;
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.label||'Grafik kumulatif')}">`;
+ for(let i=0;i<=12;i++){const y=ys*i;if(y>ym+1e-9)break;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(y)}" y2="${Y(y)}" class="gl"/><text x="${m.l-7}" y="${Y(y)+4}" class="ax" text-anchor="end">${fmtN(y,ys<1?(ys<0.1?2:1):0)}</text>`}
+ if(useRef)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(o.ref.v)}" y2="${Y(o.ref.v)}" class="tg"/><text x="${W-m.r}" y="${Y(o.ref.v)-6}" class="tgl" text-anchor="end">${esc(o.ref.l)}</text>`;
+ o.series.forEach(se=>{if(!se.pts.length)return;const xy=se.pts.map(p=>[X(tglNum(p.k)),Y(p.v)]);
+  if(se.main&&o.series.length===1)s+=`<path d="M${xy[0][0]},${Y(0)} ${xy.map(q=>'L'+q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')} L${xy[xy.length-1][0]},${Y(0)} Z" class="ar"/>`;
+  s+=`<polyline points="${xy.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="none" stroke="${se.c}" stroke-width="${se.main?2.8:2}" stroke-linejoin="round"${se.dash?' stroke-dasharray="5 3"':''}/>`;
+  se.pts.forEach((p,i)=>{const[x,y]=xy[i];const tt=`${esc(se.n)} · ${tgl(p.k)}${p.add!=null?' · +'+fmtN(p.add,dec)+' '+o.unit:''} · kumulatif ${fmtN(p.v,dec)} ${o.unit}`;
+   s+=p.hl?`<g class="pt" data-hl="${esc(p.hl)}" tabindex="0" role="button"><title>${tt}</title><circle cx="${x}" cy="${y}" r="11" class="hit"/><circle cx="${x}" cy="${y}" r="4.6" class="dot" style="stroke:${se.c}"/></g>`
+    :`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="#fff" stroke="${se.c}" stroke-width="2"><title>${tt}</title></circle>`});
+  if(se.main){let last=1e9;for(let i=se.pts.length-1;i>=0;i--){const[x,y]=xy[i];if(last-x>=64){const anc=x>W-m.r-30?'end':'middle';s+=`<text x="${x}" y="${Math.max(12,y-10)}" class="vl" text-anchor="${anc}">${fmtN(se.pts[i].v,dec)}</text>`;last=x}}}});
+ const uq=[...new Set(all.map(p=>p.k))].sort();let lx=1e9;
+ for(let i=uq.length-1;i>=0;i--){const x=X(tglNum(uq[i]));if(lx-x>=50){const[yy,mm,dd]=uq[i].split('-');s+=`<text x="${x}" y="${H-9}" class="ax" text-anchor="${x>W-m.r-20?'end':'middle'}">${dd}/${mm}</text>`;lx=x}}
  box.innerHTML=s+'</svg>';
  box.querySelectorAll('g.pt').forEach(g=>g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hlAction(g.dataset.hl)}});
- markSel();
-}
+ markSel()}
 
 // ---------- 2. Progres per blok ----------
 const BCOLS=[
@@ -203,7 +209,7 @@ function renderBlok(){
  const fl=sum(rows,r=>r.luas),fi=sum(rows,r=>r.inBatas),fc=sum(rows,r=>r.lc),fs_=sum(rows,r=>r.sisaB),fcb=sum(rows,r=>r.lcB);
  const foot=`<tr><td><b>Total (${rows.length} blok)</b></td><td class="n">${fmt(fl)}</td><td class="n">${fmt(fi)}</td><td class="n">${fmt(fc)}</td><td class="n"><b>${fl?pctS(fc/fl*100):'–'}</b></td><td class="n">${fi?pctS(fcb/fi*100):'–'}</td><td class="n">${fmt(fs_)}</td></tr>`;
  const pctBatas=A.batasM2?T.lcBatas/(A.batasM2/1e4)*100:0;
- pane.innerHTML=`<div class="two-col wide-left"><div class="card"><div class="card-h"><h4>Progres LC per blok <small>(klik baris = zoom &amp; sorot)</small></h4><div class="card-tools"><label class="chk"><input type="checkbox" id="chkBlokAll"${A.showBlokAll?' checked':''}> Semua blok</label><button class="btn-mini" id="csvBlok">⭳ CSV</button></div></div><div class="tscroll">${tableHTML('blok',BCOLS,rows,r=>'blok:'+r.i,foot)}</div></div>
+ pane.innerHTML=`<div class="two-col wide-left"><div class="card"><div class="card-h"><h4>Land Clearing per blok <small>(klik baris = zoom &amp; sorot)</small></h4><div class="card-tools"><label class="chk"><input type="checkbox" id="chkBlokAll"${A.showBlokAll?' checked':''}> Semua blok</label><button class="btn-mini" id="csvBlok">⭳ CSV</button></div></div><div class="tscroll">${tableHTML('blok',BCOLS,rows,r=>'blok:'+r.i,foot)}</div></div>
  <div class="card side-card"><div class="card-h"><h4>Ringkasan</h4></div>
   <div class="mini-kv"><span>Sisa belum LC (batas kebun)</span><b>${fmt(T.sisa)} ha</b></div>
   <div class="mini-kv"><span>LC dalam batas (union)</span><b>${fmt(T.lcBatas)} ha · ${pctS(pctBatas)}</b></div>
@@ -232,19 +238,19 @@ function prodBlock(title,arr,dim){const mx=Math.max(...arr.map(a=>a.rate),0);
 function renderProd(){
  const fs=A.fs,pa=prodGroups(fs,'Pengerjaan'),po=prodGroups(fs,'Operator');
  const excl=fs.filter(f=>!f.properties.Pengerjaan&&!f.properties.Operator);
- $('p-prod').innerHTML=`<div class="three-col">${prodBlock('Produktivitas per alat (Pengerjaan)',pa,'peng')}${prodBlock('Produktivitas per operator',po,'op')}
+ $('p-prod').innerHTML=`<div class="lc-kpis">${[['Rata-rata ha/hari kerja','kAvg','ha/hari'],['Jumlah hari kerja','kHari','hari']].map(([l,id,u])=>`<div class="ck"><span class="ck-l">${l}</span><span class="ck-v"><span id="${id}">–</span><small>${u}</small></span></div>`).join('')}</div><div class="three-col">${prodBlock('Produktivitas per alat (Pengerjaan)',pa,'peng')}${prodBlock('Produktivitas per operator',po,'op')}
  <div class="card"><div class="card-h"><h4>Cara membaca</h4></div><div class="pbody notes"><p><b>ha/hari</b> = total luas LC ÷ jumlah <b>tanggal berbeda</b> (hari kerja) pada poligon alat/operator tsb.</p><p>Tanggal pada data adalah tanggal rekap/pengukuran (umumnya mingguan), sehingga hari kerja sebenarnya bisa lebih banyak dan produktivitas riil lebih rendah.</p><p>${excl.length?`<b>${excl.length} poligon (${fmt(sum(excl,f=>f.properties.Luas))} ha)</b> tidak punya data alat/operator (mis. LC s/d 31 Agu 2026) sehingga tidak dihitung.`:'Semua poligon pada filter ini punya data alat/operator.'}</p></div></div></div>`;
- A.prod={alat:pa,operator:po};markSel();
+ A.prod={alat:pa,operator:po};if(window.fillKpi)window.fillKpi();markSel();
 }
 
 // ---------- 4. Tabel data + CSV ----------
-const TCOLS=[{k:'OBJECTID',t:'ID',num:true,f:r=>r.OBJECTID},{k:'Tanggal',t:'Tanggal',sv:r=>r.Tanggal||'',f:r=>tgl(r.Tanggal)},{k:'Luas',t:'Luas (ha)',num:true,f:r=>fmt(r.Luas)},{k:'Code',t:'Code',f:r=>codeLbl(r.Code)},{k:'Pengerjaan',t:'Pengerjaan (Alat)',f:r=>v(r.Pengerjaan)},{k:'Operator',t:'Operator',f:r=>v(r.Operator)}];
+const TCOLS=[{k:'OBJECTID',t:'ID',num:true,f:r=>r.OBJECTID},{k:'Tanggal',t:'Tanggal',sv:r=>r.Tanggal||'',f:r=>tgl(r.Tanggal)},{k:'Luas',t:'Luas (ha)',num:true,f:r=>fmt(r.Luas)},{k:'_in',t:'Di dalam BK (ha)',num:true,f:r=>fmt(r._in)},{k:'Pengerjaan',t:'Alat',f:r=>r.Pengerjaan||'tanpa data'},{k:'Operator',t:'Operator',f:r=>r.Operator||'tanpa data'},{k:'Blok_utama',t:'Blok',num:true,f:r=>r.Blok_utama==null?'–':r.Blok_utama}];
 function renderTabel(){
- const rows=A.fs.map((f,i)=>Object.assign({_i:i},f.properties)),sorted=sortRows(rows,A.sort.tabel,TCOLS);
- const foot=`<tr><td><b>Total</b></td><td></td><td class="n"><b>${fmt(sum(rows,r=>r.Luas))}</b></td><td colspan="3">${rows.length} poligon</td></tr>`;
- $('p-tabel').innerHTML=`<div class="card full"><div class="card-h"><h4>Tabel poligon land clearing <small>(sesuai filter · klik judul kolom = urutkan · klik baris = zoom &amp; sorot)</small></h4><div class="card-tools"><button class="btn-mini" id="csvTabel">⭳ Ekspor CSV</button></div></div><div class="tscroll">${tableHTML('tabel',TCOLS,sorted,r=>'oid:'+r.OBJECTID,foot)}</div></div>`;
+ const rows=A.fs.map((f,i)=>{const l=A.byId[f.properties.OBJECTID];return Object.assign({_i:i,_in:f.properties.Luas*(l?l.frac:0)},f.properties)}),sorted=sortRows(rows,A.sort.tabel,TCOLS);
+ const foot=`<tr><td><b>Total</b></td><td>${rows.length} row (baris)</td><td class="n"><b>${fmt(sum(rows,r=>r.Luas))}</b></td><td class="n"><b>${fmt(sum(rows,r=>r._in))}</b></td><td colspan="3"></td></tr>`;
+ $('p-tabel').innerHTML=`<div class="card full"><div class="card-h"><h4>Tabel data Land Clearing <small>(sesuai filter · klik judul kolom = urutkan · klik baris = zoom &amp; sorot)</small></h4><div class="card-tools"><button class="btn-mini" id="csvTabel">⭳ Ekspor CSV</button></div></div><div class="tscroll">${tableHTML('tabel',TCOLS,sorted,r=>'oid:'+r.OBJECTID,foot)}</div></div>`;
  wireSort($('p-tabel'),'tabel');$('p-tabel').querySelectorAll('tr[data-hl]').forEach(r=>r.onkeydown=rowKeyHandler);
- $('csvTabel').onclick=()=>csv([['OBJECTID','Tanggal','Luas_ha','Code','Label_Code','Pengerjaan','Operator']].concat(sorted.map(r=>[r.OBJECTID,r.Tanggal||'',r.Luas.toFixed(4),r.Code,codeLbl(r.Code),r.Pengerjaan||'',r.Operator||''])),`land_clearing_terfilter_${stamp()}.csv`);
+ $('csvTabel').onclick=()=>csv([['OBJECTID','Tanggal','Luas_ha','Dalam_BK_ha','Alat','Operator','Blok']].concat(sorted.map(r=>[r.OBJECTID,r.Tanggal?tgl(r.Tanggal):'',r.Luas.toFixed(4),r._in.toFixed(4),r.Pengerjaan||'',r.Operator||'',r.Blok_utama==null?'':r.Blok_utama])),`land_clearing_terfilter_${stamp()}.csv`);
  markSel();
 }
 
@@ -258,7 +264,7 @@ function blokTanam(){ // baris per nomor blok dari ringkasan
 }
 function bulanLbl(m){if(!m)return'Tanpa bulan';const[y,mm]=m.split('-');return BLN[mm-1]+' '+y}
 function renderTanam(){
- const pane=$('p-tanam'),B=blokTanam();
+ const pane=$('p-blok'),B=blokTanam();
  if(!B){pane.innerHTML='<div class="empty" style="padding:16px">Memuat ringkasan realisasi tanam…</div>';return}
  const cols=[{k:'no',t:'Blok',num:true,h:r=>`<b>Blok ${r.no}</b>`}].concat(A.tanam.bulan.filter(m=>B.hasNo||m).filter(m=>B.rows.some(r=>r['m'+m])).map(m=>({k:'m'+m,t:bulanLbl(m),num:true,f:r=>r['m'+m]?fmtN(r['m'+m],0):'–'})),[{k:'tot',t:'Total',num:true,h:r=>`<b>${fmtN(r.tot,0)}</b>`},{k:'rencana',t:'Titik plan (info)*',num:true,f:r=>fmtN(r.rencana,0)}]);
  const rows=sortRows(B.rows,A.sort.tanam,cols);
@@ -279,6 +285,6 @@ function renderTanam(){
 function syncTanamChk(){const c=$('chkTanam');if(c&&window.Atlas)c.checked=Atlas.isShown('titik_tanam_realisasi')}
 document.addEventListener('atlas:layer',e=>{if(e.detail.id==='titik_tanam_realisasi')syncTanamChk()});
 map.on('click',()=>{clearHL()});
-A.renderTab=renderTab;A.showTab=showTab;A.u={tableHTML,wireSort,sortRows,csv,stamp,sum,$,markSel,rowKeyHandler,niceStep,tglNum,pctS};
+A.renderTab=renderTab;A.showTab=showTab;A.drawCum=drawCum;A.hlAction=hlAction;A.geo={toMulti,areaM2,bboxM,bbHit,ha,unionOf,snapM,clipX:(op,...g)=>{try{return pc[op](...g)}catch(e){try{return pc[op](...g.map(snapM))}catch(e2){return null}}}};A.u={tableHTML,wireSort,sortRows,csv,stamp,sum,$,markSel,rowKeyHandler,niceStep,tglNum,pctS};
 // mulai dengan tab aktif ter-render setelah data ada
 })();

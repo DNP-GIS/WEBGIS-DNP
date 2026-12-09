@@ -3,7 +3,7 @@ const codeLbl=c=>c==null||c===''?'–':String(c);
 // Dasar target persen LC & Rumpukan: 'batas_kebun' (keputusan pemilik) atau 'status_lahan' (union Status Lahan DNP) - ubah HANYA konstanta ini
 const TARGET_BASIS='batas_kebun';
 const BATAS_COLOR='#333333',BLOK_COLOR='#555555';
-const VER='202612091200';
+const VER='202612091400';
 const DATA_URL='data/land_clearing.geojson?v='+VER;
 const BATAS_URL='data/batas_kebun.geojson?v='+VER;
 const BLOK_URL='data/blok_sawit.geojson?v='+VER;
@@ -25,8 +25,8 @@ const fmt=n=>n.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDi
 const fmtN=(n,d)=>n.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
 const v=x=>(x===null||x===undefined||x==='')?'-':x;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const tgl=s=>{if(!s||s==='-')return'-';const[y,m,d]=s.split('-');return `${+d} ${BLN[m-1]} ${y}`};
-const tglFull=s=>{if(!s)return'-';const[y,m,d]=s.split('-');return `${+d} ${BLN_FULL[m-1]} ${y}`};
+const tgl=s=>{if(!s||s==='-')return'-';const[y,m,d]=s.split('-');return `${d}/${m}/${y}`};
+const tglFull=s=>{if(!s)return'-';const[y,m,d]=s.split('-');return `${d}/${m}/${y}`};
 function group(fs,key,lab=k=>k){const g={};fs.forEach(f=>{const k=v(f.properties[key]);g[k]=(g[k]||0)+f.properties.Luas});return g}
 function bars(g,lab=k=>k,keys,cls=()=>'',dim){keys=keys||Object.keys(g).sort();const mx=Math.max(...Object.values(g),0),tot=Object.values(g).reduce((a,b)=>a+b,0);
  return keys.map(k=>`<div class="bi"${dim?` data-hl="${dim}:${esc(k)}" tabindex="0" role="button" title="Klik untuk menyorot &amp; zoom ke peta"`:''}><div class="row"><span>${esc(lab(k))}</span><b>${fmt(g[k])} ha<em>${tot?fmtN(g[k]/tot*100,1):0}%</em></b></div><div class="bar"><div class="${cls(k)}" style="width:${mx?g[k]/mx*100:0}%"></div></div></div>`).join('')||'<div class="empty">Tidak ada data</div>'}
@@ -47,30 +47,35 @@ function render(){const fs=filtered();
  if(first){const src=(data&&data.features)||fs||[];const b=L.geoJSON({type:'FeatureCollection',features:src.length?src:[]}).getBounds();if(batas){if(src.length)b.extend(batas.getBounds());else{const bb=batas.getBounds();b.extend(bb)}}homeBounds=b;first=false;const saved=window.UiState&&UiState.takeMapView&&UiState.takeMapView();const h=location.hash.match(/^#(\d+)\/(-?[\d.]+)\/(-?[\d.]+)/);if(saved)map.setView([saved.lat,saved.lng],saved.zoom,{animate:false});else if(h)map.setView([+h[2],+h[3]],+h[1]);else if(b.isValid&&b.isValid())map.fitBounds(b,{padding:[20,20]})}
  const tot=fs.reduce((t,f)=>t+f.properties.Luas,0);
  const nAct=FIDS.filter(i=>$(i).value).length;
- $('summary').innerHTML=`<div class="kv">Jumlah poligon LC <b id="nPoly">${fs.length}</b></div><div class="kv">Total luas LC <b><span id="totLuas">${fmt(tot)}</span> ha</b></div>`+(batas?`<div class="kv">Luas Batas Kebun <b><span id="luasBatas">${fmt(batasHa)}</span> ha</b></div>`:'')+(blok?`<div class="kv">Jumlah Blok <b id="nBlok">${nBlok}</b></div>`:'');
+ if($('summary'))$('summary').innerHTML=`<div class="kv">Jumlah poligon LC <b id="nPoly">${fs.length}</b></div><div class="kv">Total luas LC <b><span id="totLuas">${fmt(tot)}</span> ha</b></div>`+(batas?`<div class="kv">Luas Batas Kebun <b><span id="luasBatas">${fmt(batasHa)}</span> ha</b></div>`:'')+(blok?`<div class="kv">Jumlah Blok <b id="nBlok">${nBlok}</b></div>`:'');
  if($('perPeng'))$('perPeng').innerHTML=bars(group(fs,'Pengerjaan'),k=>k,undefined,()=>'','peng');
- $('perOp').innerHTML=bars(group(fs,'Operator'),k=>k,undefined,()=>'','op');
- const gt=group(fs,'Tanggal');$('perTgl').innerHTML=bars(gt,tgl,Object.keys(gt).sort((x,y)=>x=='-'?1:y=='-'?-1:x<y?-1:1),()=>'','tgl');
+ if($('perOp'))$('perOp').innerHTML=bars(group(fs,'Operator'),k=>k,undefined,()=>'','op');
+ const gt=group(fs,'Tanggal');if($('perTgl'))$('perTgl').innerHTML=bars(gt,tgl,Object.keys(gt).sort((x,y)=>x=='-'?1:y=='-'?-1:x<y?-1:1),()=>'','tgl');
  // KPI
  const w=weekR();
  const cur=data.features.filter(f=>inWeek(f.properties.Tanggal,w)).reduce((t,f)=>t+f.properties.Luas,0);
  const officialPct=(window.Kegiatan&&Kegiatan.F&&Kegiatan.F.lc)?Kegiatan.F.lc.pct:null;
  const dateOn=!!(dateR().from||dateR().to);
  const nAll=nAct+(dateOn?1:0);
- const pct=(officialPct!=null&&!nAll)?officialPct:(batasHa?tot/batasHa*100:0);
- window.KPIV=Object.assign(window.KPIV||{},{tot,n:fs.length,N:data.features.length,nAct:nAll,cur,pct,batasHa});fillKpi();
+ // v9: persen selalu = bagian DI DALAM Batas Kebun ÷ 288,6584 ha (aturan kartu), juga saat terfilter
+ const AN=window.Analytics,off=window.Kegiatan&&Kegiatan.F&&Kegiatan.F.lc,pen=(off&&off.penyebut)||288.6584;
+ const din=fs.reduce((t,f)=>{const l=AN&&AN.byId&&AN.byId[f.properties.OBJECTID];return t+f.properties.Luas*(l&&l.frac!=null?l.frac:0)},0);
+ const pct=(officialPct!=null&&!nAll)?officialPct:din/pen*100;
+ const kin=(off&&!nAll)?off.dalam:din,kout=(off&&!nAll)?off.luar:tot-din;
+ window.KPIV=Object.assign(window.KPIV||{},{tot,n:fs.length,N:data.features.length,nAct:nAll,cur,pct,batasHa,din:kin,dout:kout,wk:w});fillKpi();
  if($('fCount')){$('fCount').hidden=!nAll;$('fCount').textContent=nAll+' aktif'}
  window.RENDERED=fs.length;window.TOTAL=tot;
  if(window.Analytics)Analytics.update(fs)}
 let batasHa=0;
 function fillKpi(){const K=window.KPIV,A=window.Analytics;if(!K)return;const set=(id,t)=>{const e=$(id);if(e)e.textContent=t};
- set('kTot',fmt(K.tot));set('kTotS',K.nAct?`Terfilter · ${K.n} dari ${K.N} poligon`:`${K.n} poligon land clearing`);if($('kTotS'))$('kTotS').classList.toggle('flt',!!K.nAct);
- set('kOct',fmt(K.cur));set('kOctS',K.tot?`${fmtN(K.cur/K.tot*100,1)}% dari total LC`:'–');if(K.octL)set('kOctL',K.octL);
+ set('kTot',fmt(K.tot));set('kTotS',K.nAct?`Terfilter · ${K.n} dari ${K.N} poligon`:`${K.n} poligon · Σ kolom Luas`);if($('kTotS'))$('kTotS').classList.toggle('flt',!!K.nAct);
+ set('kIn',fmt(K.din||0));set('kOut',fmt(K.dout||0));
+ set('kOct',fmt(K.cur));set('kOctS',K.wk&&K.wk.from?`${tgl(K.wk.from)} – ${tgl(K.wk.to)}`:'–');
  set('kPct',K.batasHa?fmtN(K.pct,1):'–');if($('kPctBar'))$('kPctBar').style.width=Math.min(K.pct,100)+'%';
  set('kBatas',K.batasTxt||'–');set('kBlok',K.blokTxt||'–');set('kBlokS',K.blokS||'');
  if(A&&A.kpi){set('kAvg',A.kpi.hari?fmt(A.kpi.avg):'–');set('kHari',A.kpi.hari?fmtN(A.kpi.hari,0):'–');set('kSisa',fmt(A.kpi.sisa))}}
 window.fillKpi=fillKpi;
-document.addEventListener('kegiatan:ready',()=>{if(window.KPIV&&!KPIV.nAct&&window.Kegiatan&&Kegiatan.F&&Kegiatan.F.lc){KPIV.pct=Kegiatan.F.lc.pct;fillKpi();}});
+document.addEventListener('kegiatan:ready',()=>{if(window.KPIV&&!KPIV.nAct&&window.Kegiatan&&Kegiatan.F&&Kegiatan.F.lc){KPIV.pct=Kegiatan.F.lc.pct;KPIV.din=Kegiatan.F.lc.dalam;KPIV.dout=Kegiatan.F.lc.luar;fillKpi();}});
 const getJ=u=>Vault.getJSON(u);   // data terenkripsi: fetch -> dekripsi AES-GCM -> parse (lihat login.js)
 (window.EXTRAS_READY||Promise.resolve()).then(()=>Promise.all([getJ(DATA_URL),getJ(BATAS_URL).catch(e=>{console.warn('Batas kebun gagal dimuat',e);return null}),getJ(BLOK_URL).catch(e=>{console.warn('Blok sawit gagal dimuat',e);return null}),TARGET_BASIS==='status_lahan'?getJ(KEBUN_URL).catch(e=>null):Promise.resolve(null),getJ(BLOK_ATLAS_URL).catch(e=>{console.warn('Blok kebun (atlas) gagal dimuat',e);return null})])).then(([d,bk,bl,kd,ab])=>{data=d;if(window.Atlas){Atlas.pre.land_clearing=d;if(ab)Atlas.pre.blok_kebun=ab}
  // Layer lama blok/batas = SUMBER ANALITIK (angka dashboard, choropleth, titik-dalam-poligon). Tampilan peta memakai layer Atlas
@@ -81,12 +86,12 @@ const getJ=u=>Vault.getJSON(u);   // data terenkripsi: fetch -> dekripsi AES-GCM
  const tg=kd||bk;if(kd)batasHa=kd.features.reduce((t,f)=>t+(+f.properties.LuasHa||0),0);
  window.TARGET={basis:TARGET_BASIS,ha:batasHa,label:TARGET_BASIS==='status_lahan'?'Target = luas kebun DNP (union Status Lahan DNP, '+fmtN(batasHa,2)+' ha)':'Target = luas Batas Kebun DNP ('+fmtN(batasHa,2)+' ha)'};
  const P=d.features.map(f=>f.properties);
- [['fPeng','Pengerjaan'],['fOp','Operator']].forEach(([id,k])=>{if($(id))[...new Set(P.map(p=>v(p[k])))].sort().forEach(x=>$(id).add(new Option(x,x)))});
+ [['fPeng','Pengerjaan'],['fOp','Operator']].forEach(([id,k])=>{if($(id))[...new Set(P.map(p=>v(p[k])))].sort().forEach(x=>$(id).add(new Option(x==='-'?'tanpa data':x,x)))});
  const ds=P.map(p=>p.Tanggal).filter(Boolean).sort();
  if(window.DateRange&&$('fDateHost'))DateRange.mount($('fDateHost'),{variant:'lc'});
  // Header: periode & update terakhir dari Tanggal maksimum
  const last=ds[ds.length-1];
- if(last){const[y,m]=last.split('-');$('periode').textContent=`Periode: ${BLN_FULL[m-1]} ${y}`;$('lastUpd').textContent=tglFull(last);window.KPIV=Object.assign(window.KPIV||{},{octL:`LC ${BLN_FULL[m-1]} ${y}`})}
+ if(last){const[y,m]=last.split('-');if($('periode'))$('periode').textContent=`Periode: ${BLN_FULL[m-1]} ${y}`;$('lastUpd').textContent=tglFull(last)}
  window.KPIV=Object.assign(window.KPIV||{},{batasTxt:bk?fmt(batasHa):'–',blokTxt:bl?fmtN(nBlok,0):'–'});
  if(bl){// blok_sawit tidak punya Shape_Area (hanya LuasHa 2 desimal, Σ 1.172,98 ha).
   // atlas_blok_kebun punya Shape_Area (m²); Σ = 1.173,06 ha (Finding D).
@@ -117,9 +122,10 @@ const getJ=u=>Vault.getJSON(u);   // data terenkripsi: fetch -> dekripsi AES-GCM
  northCtl.addTo(map);
  FIDS.forEach(i=>{const e=$(i);if(e)e.onchange=render});
  if(window.DateRange)DateRange.onChange(()=>{if(window.data||typeof data!=='undefined')try{render()}catch(e){}});
- $('reset').onclick=()=>{FIDS.forEach(i=>{const e=$(i);if(e)e.value=''});if(window.DateRange)DateRange.clearRange();else render()};
+ window.resetLcFilters=()=>{FIDS.forEach(i=>{const e=$(i);if(e)e.value=''});render()};
+ if($('reset'))$('reset').onclick=()=>{if(window.resetAllFilters)window.resetAllFilters();else{window.resetLcFilters();if(window.DateRange)DateRange.clearRange()}};
  if(window.Analytics)Analytics.init({map,bk:tg,bkReal:bk,bl,data,batasHa,blokLayer:blok,layersCtl:window.layersCtl});
- render();window.APP_OK=true}).catch(e=>{console.error(e);$('summary').innerHTML='<div class="note">Data gagal dimuat. Muat ulang halaman.</div>'});
+ render();window.APP_OK=true}).catch(e=>{console.error(e);($('summary')||$('actList')).innerHTML='<div class="note">Data gagal dimuat. Muat ulang halaman.</div>'});
 
 // ---- Legenda (swatch sama seperti sebelumnya) ----
 const lg=L.control({position:'bottomright'});lg.onAdd=()=>{const d=L.DomUtil.create('div','legend');const it=(sw,t,id)=>`<div class="lg-row"><i style="${sw}"></i><span${id?` id="${id}"`:''}>${t}</span></div>`;

@@ -74,12 +74,13 @@ function presetRange(id,t){
   return null;
 }
 function fmtRange(from,to){
-  if(!from&&!to)return 'Semua';
+  if(!from&&!to)return 'Semua tanggal';
   const a=split(from),b=split(to||from);
   if(!a||!b)return '';
-  if(a.y===b.y&&a.m===b.m)return a.d+'\u2013'+b.d+' '+BLN[a.m-1]+' '+a.y;
-  if(a.y===b.y)return a.d+' '+BLN[a.m-1]+'\u2013'+b.d+' '+BLN[b.m-1]+' '+a.y;
-  return a.d+' '+BLN[a.m-1]+' '+a.y+'\u2013'+b.d+' '+BLN[b.m-1]+' '+b.y;
+  const dm=p=>pad(p.d)+'/'+pad(p.m),full=p=>dm(p)+'/'+p.y;
+  if(a.y===b.y&&a.m===b.m&&a.d===b.d)return full(a);
+  if(a.y===b.y)return dm(a)+'\u2013'+full(b);
+  return full(a)+' \u2013 '+full(b);
 }
 function normalizeRange(from,to,opts){
   opts=opts||{};
@@ -168,7 +169,7 @@ function updateLabels(box){
   if(sum){
     sum.textContent=state.from||state.to
       ?('Rentang: '+fmtRange(state.from,state.to)+' \u2014 di luar rentang diarsir')
-      :'Tanpa rentang: semua fitur arsir (gaya Code 0)';
+      :'Tanpa rentang tanggal: semua fitur diarsir';
   }
   const pop=box.querySelector('.dr-pop');
   if(pop){pop.hidden=!show;box.classList.toggle('is-open',show)}
@@ -230,7 +231,6 @@ function mount(host,opts){
     b.type='button';b.setAttribute('data-preset',p.id);
     presets.appendChild(b);
   });
-  box.appendChild(presets);
   const btn=mk('button','dr-btn');btn.type='button';
   btn.setAttribute('aria-haspopup','dialog');
   btn.setAttribute('aria-expanded','false');
@@ -242,12 +242,13 @@ function mount(host,opts){
   const next=mk('button','dr-next','\u203A');next.type='button';next.setAttribute('aria-label','Bulan berikutnya');
   const month=mk('div','dr-month');
   nav.appendChild(prev);nav.appendChild(month);nav.appendChild(next);
+  pop.appendChild(presets);
   pop.appendChild(nav);
   const dow=mk('div','dr-dow');
   ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].forEach(x=>dow.appendChild(mk('span',null,x)));
   pop.appendChild(dow);
   pop.appendChild(mk('div','dr-grid'));
-  pop.appendChild(mk('div','dr-foot','Klik tanggal awal, lalu tanggal akhir'));
+  pop.appendChild(mk('div','dr-foot','Pilih cepat di atas, atau klik tanggal awal lalu tanggal akhir'));
   box.appendChild(pop);
   const sum=mk('div',opts.variant==='legend'?'sd-sum':'dr-sum');
   if(opts.variant==='legend'||opts.sumId==='sdSum')sum.id='sdSum';
@@ -262,8 +263,8 @@ function mount(host,opts){
   });
   btn.addEventListener('click',e=>{
     e.preventDefault();
-    const was=state.open&&state.openBox===box;
-    state.open=!was;state.openBox=state.open?box:null;
+    const was=state.open&&state.openBox===host;
+    state.open=!was;state.openBox=state.open?host:null;
     if(state.open){if(!state.viewY){const t=split(state.from||todayYMD());state.viewY=t.y;state.viewM=t.m}}
     paintAll();
     if(state.open)placePop(box);

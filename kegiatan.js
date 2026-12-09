@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const nf=(n,d)=>(+n).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-const tg=s=>{if(!s)return'–';const[y,m,d]=s.split('-');return `${+d} ${BLN[m-1]} ${y}`};
+const tg=s=>{if(!s)return'–';const[y,m,d]=s.split('-');return `${d}/${m}/${y}`};
 const K=window.Kegiatan={P:null,sel:null,eye:{},excl:new Set(),csel:'lc'};
 const CATMAP={'Planting':'Planting','Stake Out Titik Tanam':'Stake Out','Lubang Tanam':'Lubang Tanam','OFF Planting':'OFF Planting'};
 const ha2=v=>nf(v,2),ha3=v=>nf(v,3),ha4=v=>nf(v,4),n0=v=>nf(v,0);
@@ -68,7 +68,7 @@ function applyWeek(F){
  ['Stake Out','Lubang Tanam','Planting','OFF Planting'].forEach(c=>set(F[c],c));
  return F}
 K.applyWeek=applyWeek;
-K.refreshWeek=function(){if(!K.F)return;applyWeek(K.F);renderCards();try{renderRing()}catch(e){}};
+K.refreshWeek=function(){if(!K.F)return;applyWeek(K.F);renderCards();try{if(A.ready)A.renderTab()}catch(e){}};
 // ---- kartu ----
 const EYE='<svg viewBox="0 0 24 24" width="15" height="15"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const ZICO='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -107,12 +107,12 @@ function cardData(a,F){const t=tgtLabel(),f=F[a.id];
     {k:'plan',lab:'Plan Titik Tanam',v:n0(planU),s:`referensi, bukan target · mentah ${n0(planM)} baris`}
    ]};}
  case'statuslahan':{const f=F.statuslahan,order=f.urutan||Object.keys(f.perStatus||{});
-  const tip=`Total ${ha2(f.real)} ha = Σ kolom Luas (${n0(f.n)} poligon Status Lahan). Dalam ${ha4(f.dalam)} + Luar ${ha4(f.luar)} = ${ha4(f.real)}. Metode: setiap poligon, Luas dibagi proporsional menurut clip geometri ke Batas Kebun (UTM 48S), dijumlah per poligon (bukan union). Persen ${nf(f.pct,4)}% = ${ha4(f.dalam)} / ${ha4(f.penyebut)} ha Batas Kebun. ${f.sumberLuas!=null?`Σ Luas sumber GDB ${ha4(f.sumberLuas)} ha. `:''}${f.union!=null?`${ha2(f.union)} ha = union geometri Status Lahan (kebun_dnp), overlap dihitung sekali — bukan luas Batas Kebun (${ha4(f.penyebut)} ha).`:''} Identitas: Nama_SKTH dan N_Pemilik (field No_Rekap tidak ada di data). Bukan kegiatan berprogres: tanpa simbologi tanggal, tanpa pill minggu ini, tidak dijumlah dengan LC/Rumpukan.`+
-   order.map(k=>{const o=f.perStatus[k];return o?` ${k}: ${ha4(o.sum_ha)} ha (${n0(o.n)} poligon; dalam ${ha4(o.dalam_ha)} / luar ${ha4(o.luar_ha)}).`:'';}).join('');
-  const subs=[{k:'dalam',lab:'Dalam Batas Kebun',v:ha4(f.dalam)+' ha',s:`${nf(f.pct,4)}% dari ${ha4(f.penyebut)} ha Batas Kebun`},
-   {k:'luar',lab:'Luar Batas Kebun',v:ha4(f.luar)+' ha',s:'tidak masuk persen target'}].concat(order.map(k=>{const o=f.perStatus[k]||{};return{k,lab:k,v:ha2(o.sum_ha)+' ha',s:`dalam ${ha4(o.dalam_ha||0)} / luar ${ha4(o.luar_ha||0)} · ${n0(o.n||0)} poligon`}}));
+  const tip=`Total ${ha2(f.real)} ha = Σ kolom Luas (${n0(f.n)} poligon Status Lahan). Dalam ${ha2(f.dalam)} + Luar ${ha2(f.luar)} = ${ha2(f.real)}. Metode: setiap poligon, Luas dibagi proporsional menurut clip geometri ke Batas Kebun (UTM 48S), dijumlah per poligon (bukan union). Persen ${nf(f.pct,1)}% = ${ha2(f.dalam)} / ${ha2(f.penyebut)} ha Batas Kebun. ${f.sumberLuas!=null?`Σ Luas sumber GDB ${ha2(f.sumberLuas)} ha. `:''}${f.union!=null?`${ha2(f.union)} ha = union geometri Status Lahan (kebun_dnp), overlap dihitung sekali — bukan luas Batas Kebun (${ha2(f.penyebut)} ha).`:''} Identitas: Nama_SKTH dan N_Pemilik (field No_Rekap tidak ada di data). Bukan kegiatan berprogres: tanpa simbologi tanggal, tanpa pill minggu ini, tidak dijumlah dengan LC/Rumpukan.`+
+   order.map(k=>{const o=f.perStatus[k];return o?` ${k}: ${ha2(o.sum_ha)} ha (${n0(o.n)} poligon; dalam ${ha2(o.dalam_ha)} / luar ${ha2(o.luar_ha)}).`:'';}).join('');
+  const subs=[{k:'dalam',lab:'Dalam Batas Kebun',v:ha2(f.dalam)+' ha',s:`${nf(f.pct,1)}% dari ${ha2(f.penyebut)} ha Batas Kebun`},
+   {k:'luar',lab:'Luar Batas Kebun',v:ha2(f.luar)+' ha',s:'tidak masuk persen target'}].concat(order.map(k=>{const o=f.perStatus[k]||{};return{k,lab:k,v:ha2(o.sum_ha)+' ha',s:`dalam ${ha2(o.dalam_ha||0)} / luar ${ha2(o.luar_ha||0)} · ${n0(o.n||0)} poligon`}}));
   return{v:ha2(f.real),u:'ha',noPill:true,hidePctOnTotal:true,barOnCard:false,bar:f.pct,
-   s3:`Dalam Batas Kebun ${ha4(f.dalam)} ha (${nf(f.pct,4)}% dari ${ha4(f.penyebut)} ha Batas Kebun) · Luar Batas Kebun ${ha4(f.luar)} ha`,
+   s3:`Dalam Batas Kebun ${ha2(f.dalam)} ha (${nf(f.pct,1)}% dari ${ha2(f.penyebut)} ha Batas Kebun) · Luar Batas Kebun ${ha2(f.luar)} ha`,
    s4:'Bukan kegiatan berprogres · tidak dijumlah dengan LC/Rumpukan · identitas Nama_SKTH / N_Pemilik (tanpa No_Rekap)',
    tip,subs,heroExtra:`${ha2(f.real)} ha (Σ Luas) vs ${f.union!=null?ha2(f.union):'–'} ha (union / kebun_dnp).`};}
  case'jalan':{const tipe=fmtTipe(f.perTipe);
@@ -158,6 +158,7 @@ function topBlok(field,pctField,unit){
  return barsMini(rows.map(r=>{const pct=pctField?r[pctField]:null;
   return{l:r.label||('Blok '+r.no),v:r[field],t:isHa?ha2(r[field])+' ha':n0(r[field]),s:pctField?(pct==null?'—':nf(pct,1)+'%'):''}}),unit)}
 function lyBox(a){const host=$('actLy');if(!host)return;
+ if(!(a.cat||['planting','jalan','drain'].includes(a.id))){host.innerHTML='';return}
  const chk=(id,lab,on)=>`<label><input type="checkbox" data-ly="${esc(id)}" ${on?'checked':''}> ${esc(lab)}</label>`;
  if(!window.Atlas){host.innerHTML='';return}
  if(a.group==='tanam'||a.id==='planting'||a.cat){
@@ -212,16 +213,15 @@ function genFilterUI(a){const f=fltOf(a.id);const seen=new Set();const bloks=[];
  const full=a.id==='rumpukan';
  const alat=full?uniqClean('rumpukan','Pengerjaan'):[];
  const ops=full?uniqClean('rumpukan','Operator'):[];
- const title=full?'Filter':'Filter dasar';
+ const title='Filter';
  const extra=full?`
   <label>Pengerjaan (Alat)<select id="gPeng">${optList(alat,f.peng,'Semua alat')}</select></label>
   <label>Operator<select id="gOp">${optList(ops,f.op,'Semua operator')}</select></label>`:'';
  return `<h3>${title} <span class="badge" id="gCount"${fltActive(f)?'':' hidden'}>Terfilter</span></h3>
  <div class="filters gen-filters" data-act="${a.id}">
   <label>Blok<select id="gBlok">${opts.join('')}</select></label>${extra}
-  <div id="gDateHost" class="dr-host"></div>
-  <button type="button" id="gReset" class="btn-sec">Reset Filter</button>
-  <div class="ly-hint" id="gHint">Filter memotong statistik; di luar rentang tanggal peta diarsir. KPI kartu tetap.</div>
+  <div class="ly-hint" id="gHint">Rentang tanggal diatur di bilah atas.<span class="d-only"> Reset semua filter: tombol Reset di menu kiri.</span></div>
+  <button type="button" id="gReset" class="btn-sec m-only">Reset semua filter</button>
  </div>`}
 function fltSummary(a){const f=fltOf(a.id);if(!fltActive(f))return'';const rows=filteredProps(a);if(!rows){return `<div class="flt-sum">Filter siap. <button type="button" id="gLoad">Muat layer &amp; terapkan di peta</button></div>`}
  const n=rows.length;const unit=a.unit==='ha'?'fitur':'titik';let extra='';
@@ -230,10 +230,9 @@ function fltSummary(a){const f=fltOf(a.id);if(!fltActive(f))return'';const rows=
  const top=Object.entries(per).sort((x,y)=>y[1]-x[1]).slice(0,8).map(([k,v])=>`${esc(k)} ${n0(v)}`).join(' · ');
  return `<div class="flt-sum">Hasil filter: <b>${n0(n)}</b> ${unit}${extra}.${top?`<br>${top}`:''}</div>`}
 function bindGen(a){const read=()=>{const f=fltOf(a.id);f.blok=$('gBlok')?$('gBlok').value:'';f.peng=$('gPeng')?$('gPeng').value:'';f.op=$('gOp')?$('gOp').value:''};
- const run=()=>{read();ensureAndApply(a,true).then(()=>{genStats(a)})};
+ const run=()=>{read();ensureAndApply(a,true).then(()=>{genStats(a);if(K.dk===a.id&&A.ready)A.renderTab()})};
  ['gBlok','gPeng','gOp'].forEach(id=>{const e=$(id);if(e)e.onchange=run});
- if(window.DateRange&&$('gDateHost'))DateRange.mount($('gDateHost'),{variant:'kegiatan'});
- const rs=$('gReset');if(rs)rs.onclick=()=>{const f=fltOf(a.id);f.blok=f.peng=f.op='';if(window.DateRange)DateRange.clearRange();if(isTanamAct(a))K.excl.clear();restoreAllLayers();applyMapFlt(a);syncEyes();lyBox(a);genStats(a);if(window.UiState)UiState.saveNow()};
+ const rs=$('gReset');if(rs)rs.onclick=()=>{if(window.resetAllFilters){window.resetAllFilters();return}const f=fltOf(a.id);f.blok=f.peng=f.op='';if(window.DateRange)DateRange.clearRange();if(isTanamAct(a))K.excl.clear();restoreAllLayers();applyMapFlt(a);syncEyes();lyBox(a);genStats(a);if(window.UiState)UiState.saveNow()};
  const ld=$('gLoad');if(ld)ld.onclick=()=>ensureAndApply(a,true).then(()=>genStats(a))}
 function recapBy(rows,field){const tot=rows.reduce((s,p)=>s+(+p.Luas||0),0),g={};
  rows.forEach(p=>{const k=cleanVal(p[field]);if(!g[k])g[k]={k,ha:0,n:0};g[k].ha+=(+p.Luas||0);g[k].n++});
@@ -254,58 +253,14 @@ K.applyGenFlt=ensureAndApply;K.fltOf=fltOf;K.matchFlt=matchFlt;K.matchFltBase=ma
 
 function genStats(a){const host=$('genTools');if(!host)return;if(!K.P){host.innerHTML='';return}
  const F=K.F,P=K.P;let html='';
- const codeNote='';
- if(a.id==='rumpukan'){
-  const rows=filteredProps(a)||[];
-  const on=fltActive(fltOf(a.id));
-  const tag=on?'Hasil filter':'Semua poligon';
-  const byName={};rows.forEach(p=>{const k=p.Name||'(tanpa kelas)';if(!byName[k])byName[k]={l:k,ha:0,n:0};byName[k].ha+=(+p.Luas||0);byName[k].n++});
-  const order=['Rumpukan','Maintenance Rumpukan','Timbun Rumpukan'];
-  const komp=order.filter(k=>byName[k]).map(k=>{const o=byName[k],lab=k==='Rumpukan'?'Rumpukan (kelas)':(k.startsWith('Maintenance')?'Maintenance':'Timbun');
-   return{l:lab,v:o.ha,t:ha2(o.ha)+' ha',s:n0(o.n)+' poligon'}});
-  const rp=recapBy(rows,'Pengerjaan'),ro=recapBy(rows,'Operator'),rt=recapBy(rows,'Tanggal');
-  const tglRows=rt.rows.map(r=>({k:r.k==='tanpa data'?r.k:tg(r.k),ha:r.ha,n:r.n,share:r.share}));
-  html+=codeNote+`<div class="flt-sum" id="rRecapHead">${esc(tag)}: <b>${n0(rows.length)}</b> poligon · jumlah Luas <b>${ha2(rp.tot)} ha</b>. Recap memakai jumlah kolom Luas (semua kelas). KPI resmi di atas (Σ Luas ${ha2(F.rumpukan.real)} ha; dalam ${ha2(F.rumpukan.dalam)} ha = ${nf(F.rumpukan.pct,1)}% dari ${ha2(F.rumpukan.penyebut)} ha Batas Kebun) tidak terfilter.</div>
-  <h3>Komposisi kelas <small>(${esc(tag)})</small></h3>`+(komp.length?barsMini(komp):'<div class="empty">Tidak ada data</div>')+
-   `<h3 class="subh">Luas per Pengerjaan (Alat) <small>(ha, jumlah poligon, pangsa)</small></h3>`+recapBars(rp,'rPeng')+
-   `<h3 class="subh">Luas per Operator <small>(ha, jumlah poligon, pangsa)</small></h3>`+recapBars(ro,'rOp')+
-   `<h3 class="subh">Luas per Tanggal</h3>`+recapBars({tot:rt.tot,rows:tglRows},'rTgl')+
-   `<h3 class="subh">Per blok (12 teratas, ${esc(tag)}) · “—” bila tanpa Batas Kebun</h3>`+
-   (on?barsMini(rumpFilteredBlok(rows)):topBlok('rumpukan_batas','rp_pct','ha'));
- }else if(a.id==='sto'){
-  const per=F.sto.per||{};
-  html+=codeNote+`<h3>Jumlah per jenis STO</h3>`+barsMini(Object.entries(per).sort((x,y)=>y[1]-x[1]).map(([k,v])=>({l:k,v,t:n0(v)+' titik'})))+
-   `<h3 class="subh">Per blok (12 teratas)</h3>`+topBlok('sto',null,'titik')+
-   (F.sto.und?`<div class="hero-note" style="margin-top:8px">${n0(F.sto.und)} titik tanpa tanggal — ditandai “tanpa tanggal”, tidak masuk kurva kumulatif.</div>`:'');
- }else if(a.id==='planting'){
-  const m=P.tanam.mentah||{},planU=P.tanam.rencana_referensi_unik,planM=P.tanam.rencana_referensi_mentah||m.rencana;
-  const cls=[{l:'Planting',v:F['Planting'].real,t:n0(F['Planting'].real)+' unik',s:'mentah '+n0(m.Planting)+' baris'},
-   {l:'Lubang Tanam',v:F['Lubang Tanam'].real,t:n0(F['Lubang Tanam'].real)+' unik',s:'mentah '+n0(m['Lubang Tanam']||F['Lubang Tanam'].baris)+' baris'},
-   {l:'Stake Out Titik Tanam',v:F['Stake Out'].real,t:n0(F['Stake Out'].real)+' unik',s:'mentah '+n0(m['Stake Out']||F['Stake Out'].baris)+' baris'},
-   {l:'Plan Titik Tanam',v:planU,t:n0(planU)+' unik',s:'referensi, bukan target · mentah '+n0(planM)+' baris'}];
-  html+=codeNote+`<h3>Empat kelas (tahap tertinggi ke terendah)</h3>`+barsMini(cls)+
-   `<h3 class="subh">Per blok — Planting (12 teratas)</h3>`+topBlok('pl',null,'titik')+
-   `<h3 class="subh">Per blok — Lubang Tanam</h3>`+topBlok('lt',null,'titik')+
-   `<h3 class="subh">Per blok — Stake Out Titik Tanam</h3>`+topBlok('so',null,'titik')+
-   `<h3 class="subh">OFF Planting (info, tidak dinomori)</h3>`+topBlok('off',null,'titik')+
-   `<div class="hero-note" style="margin-top:8px">Plan Titik Tanam ${n0(planU)} unik (mentah ${n0(planM)}) = referensi, bukan target; tidak ada % capaian vs Plan. OFF Planting tidak dinomori (keputusan Pak Dwi). STO surveyor adalah kartu terpisah.</div>`;
- }else if(a.id==='statuslahan'){
-  const f=F.statuslahan,order=f.urutan||Object.keys(f.perStatus||{});
-  const cats=order.map(k=>{const o=f.perStatus[k]||{};return{l:k,v:o.sum_ha||0,t:ha2(o.sum_ha||0)+' ha',s:`dalam ${ha4(o.dalam_ha||0)} / luar ${ha4(o.luar_ha||0)} · ${n0(o.n||0)} poligon`}});
-  html+=`<div class="flt-sum">Σ Luas <b>${ha2(f.real)} ha</b> (${n0(f.n)} poligon). Dalam ${ha4(f.dalam)} + Luar ${ha4(f.luar)} = ${ha4(f.real)}. ${nf(f.pct,4)}% dari ${ha4(f.penyebut)} ha Batas Kebun. Bukan kegiatan berprogres — tanpa simbologi tanggal, tanpa pill minggu ini, tidak dijumlah dengan LC/Rumpukan.</div>
-  <h3>Per kategori status</h3>`+barsMini(cats)+
-   `<div class="hero-note" style="margin-top:8px">${esc(f.catatan||(ha2(f.real)+' ha = Σ Luas; '+(f.union!=null?ha2(f.union):'–')+' ha = union Status Lahan (kebun_dnp), overlap dihitung sekali.'))} Identitas popup: Nama_SKTH / N_Pemilik (tanpa No_Rekap).</div>`;
- }else if(a.id==='jalan'){
-  const pt=(P.jalan.per_tipe||[]).map(x=>({l:x.tipe,v:x.real_ha||0,t:ha2(x.real_ha||0)+' ha'}));
-  html+=codeNote+`<h3>Realisasi per tipe</h3>`+(pt.length?barsMini(pt):'<div class="empty">Tidak ada rincian tipe</div>')+
-   `<h3 class="subh">Per blok (12 teratas)</h3>`+topBlok('jalan_real',null,'ha')+
-   `<div class="hero-note" style="margin-top:8px">Capaian = realisasi vs rencana (belum dikonfirmasi). Main+Collection ${ha2(F.jalan.mc)} ha = ${nf(F.jalan.pctPlan,1)}% dari rencana ${ha2(F.jalan.plan)} ha (Main+Collection, Σ Shape_Area).</div>`;
- }else if(a.id==='drain'){
-  const pt=(P.drain.per_tipe||[]).map(x=>({l:x.tipe,v:x.real_ha||0,t:ha2(x.real_ha||0)+' ha'}));
-  html+=codeNote+`<h3>Realisasi per tipe</h3>`+(pt.length?barsMini(pt):'<div class="empty">Tidak ada rincian tipe</div>')+
-   `<h3 class="subh">Per blok (12 teratas)</h3>`+topBlok('drain_real',null,'ha')+
-   `<div class="hero-note" style="margin-top:8px">Capaian = realisasi vs rencana (belum dikonfirmasi). Semua tipe ${nf(F.drain.pctPlanAll,1)}% dari rencana ${ha2(F.drain.plan)} ha (dedup: 2 poligon Rencana Perimeter Drain identik dihitung sekali); tipe berencana ${ha2(F.drain.planned)} ha = ${nf(F.drain.pctPlan,1)}%.</div>`;
- }else if(a.id==='lc'){html=''}
+ if(a.id==='rumpukan'){const rows=filteredProps(a)||[];const on=fltActive(fltOf(a.id));const byName={};rows.forEach(p=>{const k=p.Name||'(tanpa kelas)';if(!byName[k])byName[k]={ha:0,n:0};byName[k].ha+=(+p.Luas||0);byName[k].n++});
+  const komp=['Rumpukan','Maintenance Rumpukan','Timbun Rumpukan'].filter(k=>byName[k]).map(k=>({l:k,v:byName[k].ha,t:ha2(byName[k].ha)+' ha',s:n0(byName[k].n)+' poligon'}));
+  html=`<h3>Per kelas <small>(${on?'hasil filter':'semua poligon'})</small></h3>`+(komp.length?barsMini(komp):'<div class="empty">Tidak ada data</div>');}
+ else if(a.id==='sto'){html=`<h3>Per jenis STO</h3>`+barsMini(Object.entries(F.sto.per||{}).sort((x,y)=>y[1]-x[1]).map(([k,v])=>({l:k,v,t:n0(v)+' titik'})))}
+ else if(a.id==='planting'){const planU=P.tanam.rencana_referensi_unik;
+  html=`<h3>Per tahap</h3>`+barsMini([['Planting','Planting'],['Lubang Tanam','Lubang Tanam'],['Stake Out','Stake Out Titik Tanam'],['OFF Planting','OFF Planting']].map(([c,l])=>({l,v:F[c].real,t:n0(F[c].real)+' titik'})).concat([{l:'Plan Titik Tanam (acuan)',v:planU,t:n0(planU)+' titik',s:'bukan target'}]))}
+ else if(a.id==='statuslahan'){const f=F.statuslahan,order=f.urutan||Object.keys(f.perStatus||{});html=`<h3>Per status</h3>`+barsMini(order.map(k=>{const o=f.perStatus[k]||{};return{l:k,v:o.sum_ha||0,t:ha2(o.sum_ha||0)+' ha',s:n0(o.n||0)+' poligon'}}))}
+ else if(a.id==='jalan'||a.id==='drain'){const pt=(P[a.id].per_tipe||[]).map(x=>({l:x.tipe,v:x.real_ha||0,t:ha2(x.real_ha||0)+' ha'}));html=`<h3>Per tipe</h3>`+(pt.length?barsMini(pt):'<div class="empty">Tidak ada rincian tipe</div>')}
  if(a.id!=='lc'&&a.id!=='statuslahan'){html=genFilterUI(a)+fltSummary(a)+html}
  host.innerHTML=html;if(a.id!=='lc')bindGen(a)}
 function renderDetail(){const wrap=$('actDetailWrap');if(!wrap)return;
@@ -321,11 +276,10 @@ function renderDetail(){const wrap=$('actDetailWrap');if(!wrap)return;
   const heroPill=(!d.noPill&&d.pill)?`<span class="pill" title="Minggu ini = Senin–Minggu minggu berjalan (zona Asia/Jakarta)">${d.pill} minggu ini</span>`:'';
   hero.innerHTML=`<div class="hero-v"><span class="v">${d.v}</span><small>${d.u}</small>${showPct?`<span class="pct" style="font-weight:800;color:var(--g8)">${pct}</span>`:''}${heroPill}</div>
   ${d.bar!=null&&d.barOnCard!==false?`<div class="kpi-prog"><div style="width:${Math.min(d.bar,100)}%"></div></div>`:''}
-  <p class="hero-s">${esc(d.s3)}</p><p class="hero-s2">${esc(d.s4)}</p>
+  ${d.s4?`<p class="hero-s2">${esc(d.s4)}</p>`:''}
   ${pairs}${extra}
-  ${d.subs||a.id==='lc'||a.id==='rumpukan'||a.id==='jalan'||a.id==='drain'?`<div class="hero-note">${esc(tgtLabel())}</div>`:''}
-  <button type="button" class="open-dock" id="actOpenDock">Buka kurva &amp; tabel di panel bawah</button>`;}
- const od=$('actOpenDock');if(od)od.onclick=()=>{K.csel=csTab(K.sel);if(window.Layout){Layout.setFullMap(false);Layout.setDockOpen(true)}else document.body.classList.add('dock-open');A.showTab('kurva')};
+  <button type="button" class="open-dock" id="actOpenDock">Lihat grafik &amp; tabel</button>`;}
+ const od=$('actOpenDock');if(od)od.onclick=()=>{setDk(K.sel,true);if(window.Layout){Layout.setFullMap(false);Layout.setDockOpen(true)}else document.body.classList.add('dock-open');A.showTab('tren')};
  lyBox(a);genStats(a)}
 function placeDetail(){const wrap=$('actDetailWrap');if(!wrap)return;
  const hint=$('actHint');if(hint)hint.hidden=!!K.sel;
@@ -336,7 +290,7 @@ function placeDetail(){const wrap=$('actDetailWrap');if(!wrap)return;
  try{card&&card.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}}
 function openAct(id,toggle){
  if(toggle&&K.sel===id){closeAct();return}
- K.sel=id;K.csel=csTab(id);selCards();placeDetail();
+ K.sel=id;K.csel=csTab(id);setDk(id,true);selCards();placeDetail();
  const a=ACT[id],force=a&&a.id==='rumpukan';
  ensureAndApply(a,!!force).then(()=>{if(K.sel===id&&a&&a.id!=='lc'){lyBox(a);genStats(a);syncEyes()}})}
 function closeAct(){K.sel=null;selCards();placeDetail();restoreAllLayers();syncEyes()}
@@ -351,114 +305,44 @@ function toggleEye(id){const a=ACT[id],on=!eyeOn(a);
  else{const main=a.id==='jalan'?['jalan_realisasi','jalan_rencana']:a.layers;main.forEach(l=>Atlas.setVisible(l,on))}
  syncEyes()}
 document.addEventListener('atlas:layer',()=>{syncEyes();document.querySelectorAll('[data-ly]').forEach(i=>{if(i.dataset.ly&&Atlas.st[i.dataset.ly])i.checked=Atlas.isShown(i.dataset.ly)})});
-// ---- tab Ringkasan ----
-function ringRows(){const F=K.F,P=K.P,pc=v=>v==null?'–':nf(v,1)+'%';
- const r=[];
- r.push({id:'lc',n:'Land Clearing (Σ Luas, semua poligon)',u:'ha',real:ha2(F.lc.real),w1:ha2(F.lc.w1),w0:ha2(F.lc.w0),und:F.lc.und.n?`${F.lc.und.n} poligon · ${ha2(F.lc.und.ha)} ha`:'–',tgt:`${ha2(F.lc.penyebut)} ha (Batas Kebun DNP)`,cap:pc(F.lc.pct),note:`Angka utama = Σ kolom Luas (dalam + luar kebun). Capaian ${nf(F.lc.pct,1)}% = Dalam Batas Kebun ${ha2(F.lc.dalam)} / ${ha2(F.lc.penyebut)} ha Batas Kebun. Luar ${ha2(F.lc.luar)} ha tidak masuk persen. Tanggal terakhir ${tg(F.lc.last)}.`});
- r.push({id:'lc',sub:1,n:'↳ Dalam Batas Kebun',u:'ha',real:ha2(F.lc.dalam),w1:'–',w0:'–',und:'–',tgt:`${ha2(F.lc.penyebut)} ha (Batas Kebun DNP)`,cap:pc(F.lc.pct),note:'Clip geometri (proporsi Σ Luas). Pembilang persen target.'});
- r.push({id:'lc',sub:1,n:'↳ Luar Batas Kebun',u:'ha',real:ha2(F.lc.luar),w1:'–',w0:'–',und:'–',tgt:'–',cap:'–',note:'Tidak masuk persen target. Dalam + luar = total.'});
- r.push({id:'rumpukan',n:'Rumpukan (semua kelas, Σ Luas)',u:'ha',real:ha2(F.rumpukan.real),w1:ha2(F.rumpukan.w1),w0:ha2(F.rumpukan.w0),und:F.rumpukan.und.n?`${F.rumpukan.und.n} poligon`:'–',tgt:`${ha2(F.rumpukan.penyebut)} ha (Batas Kebun DNP)`,cap:pc(F.rumpukan.pct),note:`Angka utama = Σ kolom Luas semua kelas (dalam + luar kebun). Capaian ${nf(F.rumpukan.pct,1)}% = Dalam Batas Kebun ${ha2(F.rumpukan.dalam)} ha ÷ ${ha2(F.rumpukan.penyebut)} ha Batas Kebun (bukan 170,21 ÷ target). Dalam ${ha2(F.rumpukan.dalam)} + luar ${ha2(F.rumpukan.luar)} = ${ha2(F.rumpukan.real)}.`});
- r.push({id:'rumpukan',sub:1,n:'↳ Dalam Batas Kebun',u:'ha',real:ha2(F.rumpukan.dalam),w1:'–',w0:'–',und:'–',tgt:`${ha2(F.rumpukan.penyebut)} ha (Batas Kebun DNP)`,cap:pc(F.rumpukan.pct),note:'Clip geometri (proporsi Σ Luas). Pembilang persen target.'});
- r.push({id:'rumpukan',sub:1,n:'↳ Luar Batas Kebun',u:'ha',real:ha2(F.rumpukan.luar),w1:'–',w0:'–',und:'–',tgt:'–',cap:'–',note:'Tidak masuk persen target. Dalam + luar = total.'});
- const pkPairs=[['Rumpukan (kelas)',F.rumpukan.kelas,F.rumpukan.kelasDalam,F.rumpukan.kelasLuar],['Maintenance Rumpukan',F.rumpukan.maint,F.rumpukan.maintDalam,0],['Timbun Rumpukan',F.rumpukan.timbun,F.rumpukan.timbunDalam,0]];
- pkPairs.forEach(([nm,tot,din,dout])=>{r.push({id:'rumpukan',sub:1,n:'↳ '+nm,u:'ha',real:ha2(tot),w1:'–',w0:'–',und:'–',tgt:'–',cap:'–',note:`Σ Luas. Dalam ${ha2(din)} ha`+(dout?` · luar ${ha2(dout)} ha`:' (semua dalam batas)')+'.'})});
- r.push({id:'sto',n:'STO – Stake Out Surveyor',u:'titik',real:n0(F.sto.real),w1:n0(F.sto.w1),w0:n0(F.sto.w0),und:`${n0(F.sto.und)} titik`,tgt:'tanpa target',cap:'–',note:'Jumlah titik: '+Object.entries(F.sto.per).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`${k} ${n0(v)}`).join(', ')+'.'});
- (function(){const m=P.tanam.mentah||{},planU=P.tanam.rencana_referensi_unik,planM=P.tanam.rencana_referensi_mentah||m.rencana;
-  const rows=[['planting','Planting','Planting',0],['planting','↳ Lubang Tanam','Lubang Tanam',1],['planting','↳ Stake Out Titik Tanam','Stake Out',1],['planting','↳ Plan Titik Tanam',null,1],['planting','↳ OFF Planting','OFF Planting',1]];
-  rows.forEach(([id,nm,c,sub])=>{
-   if(!c){r.push({id,sub,n:nm,u:'titik unik',real:n0(planU),w1:'–',w0:'–',und:'–',tgt:'referensi, bukan target',cap:'–',note:`Plan = referensi, bukan target; tidak ada % vs Plan. Mentah ${n0(planM)} baris → ${n0(planU)} unik.`});return}
-   const o=F[c];r.push({id,sub,n:nm,u:'titik unik',real:n0(o.real),w1:n0(o.w1),w0:n0(o.w0),und:o.und?`${n0(o.und)} titik`:'–',tgt:'tanpa target',cap:'–',note:`Titik unik setelah dedup 3 m`+(m[c]!=null||o.baris!=null?` (mentah ${n0(m[c]||o.baris)} baris)`:'')+'.'+(c==='OFF Planting'?' Tidak dinomori (keputusan Pak Dwi).':'')})})})();
- r.push({id:'jalan',n:'Jalan (semua tipe, Σ Shape_Area)',u:'ha',real:ha2(F.jalan.real),w1:ha2(F.jalan.w1),w0:ha2(F.jalan.w0),und:'–',tgt:`${ha2(F.jalan.penyebut)} ha (Batas Kebun DNP)`,cap:pc(F.jalan.pct),note:`Angka utama = Σ Shape_Area/1e4 semua tipe (dalam + luar). Capaian ${nf(F.jalan.pct,1)}% = Dalam ${ha2(F.jalan.dalam)} / ${ha2(F.jalan.penyebut)} ha Batas Kebun. Luar ${ha2(F.jalan.luar)} ha. Vs rencana ${ha2(F.jalan.plan)} ha (Σ Shape_Area, ${n0(F.jalan.planN)} poligon): Main+Collection ${ha2(F.jalan.mc)} ha = ${nf(F.jalan.pctPlan,1)}%. Perimeter ${ha2(F.jalan.perimeter)} ha tanpa pasangan rencana. Maintenance ${ha2(F.jalan.maint)} ha layer terpisah.`});
- r.push({id:'jalan',sub:1,n:'↳ Dalam Batas Kebun',u:'ha',real:ha2(F.jalan.dalam),w1:'–',w0:'–',und:'–',tgt:`${ha2(F.jalan.penyebut)} ha (Batas Kebun DNP)`,cap:pc(F.jalan.pct),note:'Clip geometri (proporsi Σ atribut). Pembilang persen terhadap Batas Kebun.'});
- r.push({id:'jalan',sub:1,n:'↳ Luar Batas Kebun',u:'ha',real:ha2(F.jalan.luar),w1:'–',w0:'–',und:'–',tgt:'–',cap:'–',note:'Tidak masuk persen Batas Kebun. Dalam + luar = total.'});
- r.push({id:'jalan',sub:1,n:'↳ Rencana Jalan (Σ Shape_Area)',u:'ha',real:ha2(F.jalan.plan),w1:'–',w0:'–',und:'–',tgt:'–',cap:'–',note:'Penyebut pembanding Main+Collection. Tidak ada Perimeter Road rencana.'});
- r.push({id:'drain',n:'Drain (semua tipe, Σ Shape_Area)',u:'ha',real:ha2(F.drain.real),w1:ha2(F.drain.w1),w0:ha2(F.drain.w0),und:F.drain.und.n?`${F.drain.und.n} poligon · ${ha2(F.drain.und.ha)} ha`:'–',tgt:`${ha2(F.drain.penyebut)} ha (Batas Kebun DNP)`,cap:pc(F.drain.pct),note:`Angka utama = Σ Shape_Area/1e4 semua tipe termasuk Cuci parit & Gorong Gorong. Capaian ${nf(F.drain.pct,1)}% = Dalam ${ha2(F.drain.dalam)} / ${ha2(F.drain.penyebut)} ha Batas Kebun. Luar ${ha2(F.drain.luar)} ha. Rencana ${ha2(F.drain.plan)} ha (Σ Shape_Area, Rencana Perimeter Drain berisi 2 poligon identik (OBJECTID 2 & 336); dihitung sekali; mentah ${ha2(F.drain.planRaw)} ha). Semua tipe ${nf(F.drain.pctPlanAll,1)}% dari rencana; tipe berencana ${ha2(F.drain.planned)} ha = ${nf(F.drain.pctPlan,1)}%. Volume galian ${n0(F.drain.vol)} m³.`});
- r.push({id:'drain',sub:1,n:'↳ Dalam Batas Kebun',u:'ha',real:ha2(F.drain.dalam),w1:'–',w0:'–',und:'–',tgt:`${ha2(F.drain.penyebut)} ha (Batas Kebun DNP)`,cap:pc(F.drain.pct),note:'Clip geometri (proporsi Σ atribut). Pembilang persen terhadap Batas Kebun.'});
- r.push({id:'drain',sub:1,n:'↳ Luar Batas Kebun',u:'ha',real:ha2(F.drain.luar),w1:'–',w0:'–',und:'–',tgt:'–',cap:'–',note:'Tidak masuk persen Batas Kebun. Dalam + luar = total.'});
- r.push({id:'drain',sub:1,n:'↳ Rencana Drain (Σ Shape_Area, dedup)',u:'ha',real:ha2(F.drain.plan),w1:'–',w0:'–',und:'–',tgt:'–',cap:'–',note:`2 poligon Rencana Perimeter Drain (OBJECTID 2 & 336) identik, dihitung sekali. Mentah ${ha2(F.drain.planRaw)} ha.`});
- if(F.statuslahan){const sl=F.statuslahan,order=sl.urutan||Object.keys(sl.perStatus||{});
-  r.push({id:'statuslahan',n:'Status Lahan (Σ Luas, semua poligon)',u:'ha',real:ha2(sl.real),w1:'–',w0:'–',und:'–',tgt:`${ha4(sl.penyebut)} ha (Batas Kebun DNP)`,cap:ha4(sl.pct)+'%',note:`Bukan kegiatan berprogres; tidak dijumlah dengan LC/Rumpukan. ${sl.catatan||''}`});
-  r.push({id:'statuslahan',sub:1,n:'↳ Dalam Batas Kebun',u:'ha',real:ha4(sl.dalam),w1:'–',w0:'–',und:'–',tgt:`${ha4(sl.penyebut)} ha`,cap:ha4(sl.pct)+'%',note:'Clip geometri (proporsi Σ Luas). Pembilang persen.'});
-  r.push({id:'statuslahan',sub:1,n:'↳ Luar Batas Kebun',u:'ha',real:ha4(sl.luar),w1:'–',w0:'–',und:'–',tgt:'–',cap:'–',note:'Tidak masuk persen. Dalam + luar = total.'});
-  order.forEach(k=>{const o=sl.perStatus[k]||{};r.push({id:'statuslahan',sub:1,n:'↳ '+k,u:'ha',real:ha2(o.sum_ha||0),w1:'–',w0:'–',und:'–',tgt:'–',cap:'–',note:`${n0(o.n||0)} poligon · dalam ${ha4(o.dalam_ha||0)} / luar ${ha4(o.luar_ha||0)}`})})}
- return r}
-function renderRing(){const pane=$('p-ring');if(!K.P){pane.innerHTML='<div class="empty" style="padding:16px">Memuat ringkasan kegiatan…</div>';return}
- const P=K.P,rows=ringRows();
- pane.innerHTML=`<div class="two-col wide-left"><div class="card"><div class="card-h"><h4>Ringkasan semua kegiatan <small>(klik baris = kurva kumulatif)</small></h4><div class="card-tools"><button class="btn-mini" id="csvRing">⭳ CSV</button></div></div><div class="tscroll"><table class="dt" id="ringT"><thead><tr><th>Kegiatan</th><th>Satuan</th><th class="n">Realisasi</th><th class="n" title="Senin–Minggu minggu berjalan, zona Asia/Jakarta">Minggu ini</th><th class="n" title="Bertanggal sebelum Senin minggu berjalan">Sebelum minggu ini</th><th>Tanpa tanggal</th><th>Target / rencana</th><th class="n">Capaian</th><th>Catatan</th></tr></thead><tbody>${rows.map(r=>`<tr data-act="${r.id}" class="${r.sub?'sub':''}${K.sel===r.id?' sel':''}" tabindex="0"><td><b>${esc(r.n)}</b></td><td>${r.u}</td><td class="n">${r.real}</td><td class="n">${r.w1}</td><td class="n">${r.w0}</td><td>${esc(r.und)}</td><td>${esc(r.tgt)}</td><td class="n">${r.cap}</td><td class="nt">${esc(r.note)}</td></tr>`).join('')}</tbody></table></div></div>
- <div class="card side-card"><div class="card-h"><h4>Definisi &amp; catatan data</h4></div><div class="pbody notes">
-  <p><b>Minggu ini</b> = Senin–Minggu minggu berjalan (zona Asia/Jakarta), dihitung dari kolom Tanggal — bukan field Code. <b>Sebelum minggu ini</b> = rekaman bertanggal sebelum Senin minggu ini. Tanggal data terbaru: <b>${tg(P.meta.tanggal_data)}</b>.</p>
-  <p><b>${esc(tgtLabel())}.</b> Persen LC = luas union (tanpa hitung ganda) yang berada <i>di dalam</i> Batas Kebun ÷ luas Batas Kebun, dihitung di UTM 48S; luas LC di luar Batas Kebun hanya info. Rumpukan: angka utama = Σ kolom Luas semua kelas (Rumpukan, Maintenance, Timbun), termasuk di luar Batas Kebun; persen = luas di dalam Batas Kebun (proporsi clip geometri, bukan union) ÷ luas Batas Kebun (288,66 ha) — bukan dari angka total yang mencakup luar kebun. Dalam + luar = total.</p>
-  <p>Jalan &amp; Drain dibandingkan dengan rencananya sendiri (luas poligon, bukan panjang; tipe yang punya rencana). STO = Stake Out oleh surveyor (tanpa target, jumlah titik saja).</p>
-  <p>Titik tanam: satu kartu Planting dengan 4 kelas (Planting, Lubang Tanam, Stake Out Titik Tanam, Plan Titik Tanam). Angka = titik unik (dedup 3 m); Plan = referensi, bukan target; tidak ada % vs Plan. STO surveyor tetap kartu terpisah. Status Lahan = Σ Luas (bukan kegiatan berprogres, tidak dijumlah dengan LC/Rumpukan).</p>
-  <p>Label kelas legenda mengikuti ArcGIS (style_spec) dan sebagian tidak sama dengan tanggal data. Data tanpa tanggal tidak masuk kurva kumulatif.</p></div></div></div>`;
- pane.querySelectorAll('tr[data-act]').forEach(tr=>{const go=()=>{openAct(tr.dataset.act,false);A.showTab('kurva')};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
- $('csvRing').onclick=()=>A.u.csv([['Kegiatan','Satuan','Realisasi','Minggu_ini_Code1','Hingga_7Nov_Code0','Tanpa_tanggal','Target_rencana','Capaian','Catatan']].concat(rows.map(r=>[r.n,r.u,r.real,r.w1,r.w0,r.und,r.tgt,r.cap,r.note])),`ringkasan_kegiatan_${A.u.stamp()}.csv`)}
 // ---- kurva ----
 const csTab=id=>id==='planting'?'tanam':id;
 function selCards(){document.querySelectorAll('.act,.strip-item').forEach(c=>c.classList.toggle('sel',c.dataset.act===K.sel));document.querySelectorAll('#actList .act').forEach(c=>c.setAttribute('aria-expanded',String(c.dataset.act===K.sel)))}
-function seriesFor(id){const P=K.P,pt=(arr,key)=>arr.map(x=>[x.t,x[key]]);let S=[],target=null,rows=[],note='',unit='ha',und=null;
- switch(id){
- case'lc':{const At=P.lc.atribut;S=[{n:'LC kumulatif (Σ Luas)',c:'#c9a800',p:pt(At.timeline,'cum')}];target={v:At.penyebut_ha,l:'Batas Kebun DNP '+ha2(At.penyebut_ha)+' ha (penyebut %)'};rows=At.timeline.map(x=>[x.t,x.add,x.cum]);und={n:At.tanpa_tanggal_n,ha:At.tanpa_tanggal_ha};note='Kumulatif Σ kolom Luas per tanggal (semua poligon, termasuk di luar batas). Tanpa tanggal dicatat terpisah, tidak masuk kurva. Persen resmi = dalam / 288,66 ha, bukan total/target.';break}
- case'rumpukan':{const ci=P.rumpukan.kelas_info,At=P.rumpukan.atribut,tl=At.timeline||P.rumpukan.timeline;S=[{n:'Rumpukan semua kelas (Σ Luas) kumulatif',c:'#ff8c00',p:pt(tl,'cum')},{n:'Maintenance (info)',c:'#a87000',dash:1,p:pt(ci.maintenance.timeline,'cum')},{n:'Timbun (info)',c:'#2fa100',dash:1,p:pt(ci.timbun.timeline,'cum')}];target={v:At.penyebut_ha,l:'Batas Kebun DNP '+ha2(At.penyebut_ha)+' ha (penyebut %)'};rows=tl.map(x=>[x.t,x.add,x.cum]);und=P.rumpukan.tanpa_tanggal;note='Kurva resmi = Σ Luas semua kelas per tanggal (satu basis dengan kartu). Maintenance dan Timbun = garis putus-putus (info per kelas).';break}
- case'sto':S=[{n:'STO kumulatif (titik)',c:'#0070ff',p:pt(P.sto.timeline,'cum')}];unit='titik';rows=P.sto.timeline.map((x,i)=>[x.t,x.n,x.cum]);und={n:P.sto.tanpa_tanggal.n,ha:null};note='STO = Stake Out surveyor. Tanpa target.';break;
- case'tanam':{const T=P.tanam.timeline;S=[['Planting','#2fb300'],['Stake Out','#005ce6'],['OFF Planting','#e60000']].map(([c,col])=>({n:c+' kumulatif',c:col,p:T.filter(x=>x['cum_'+c]!=null).map(x=>[x.t,x['cum_'+c]])}));unit='titik unik';
-  rows=T.map(x=>[x.t,(x.Planting||0)+(x['Stake Out']||0)+(x['OFF Planting']||0),x['cum_Planting']||0,x['cum_Stake Out']||0]);und={n:P.tanam.cats['Lubang Tanam'].tanpa_tanggal,ha:null,lbl:'Lubang Tanam'};note='Hanya realisasi (titik unik per Kode_Pokok); plan titik tanam bukan target.';break}
- case'statuslahan':{S=[];unit='ha';note='Status Lahan bukan kegiatan berprogres bertanggal; tidak ada kurva kumulatif.';break}
- case'jalan':{const At=P.jalan.atribut,Ra=P.jalan.rencana.atribut;S=[{n:'Jalan realisasi kumulatif (Σ Shape_Area, semua tipe)',c:'#3b8fd6',p:pt(At.timeline,'cum')}];target={v:Ra.sum_ha,l:'Rencana Jalan (Σ Shape_Area) '+ha2(Ra.sum_ha)+' ha'};rows=At.timeline.map(x=>[x.t,x.add,x.cum]);und={n:At.tanpa_tanggal_n,ha:At.tanpa_tanggal_ha};note='Kumulatif Σ Shape_Area semua tipe (termasuk Perimeter Road). Target kurva = rencana Σ Shape_Area '+ha2(Ra.sum_ha)+' ha (Main+Collection saja; penyebut tertulis). Kolom Luas tidak dipakai.';break}
- case'drain':{const At=P.drain.atribut,Ra=P.drain.rencana.atribut;S=[{n:'Drain realisasi kumulatif (Σ Shape_Area, semua tipe)',c:'#e0301e',p:pt(At.timeline,'cum')}];target={v:Ra.sum_ha,l:'Rencana Drain (Σ Shape_Area, dedup) '+ha2(Ra.sum_ha)+' ha'};rows=At.timeline.map(x=>[x.t,x.add,x.cum]);und={n:At.tanpa_tanggal_n,ha:At.tanpa_tanggal_ha};note='Kumulatif Σ Shape_Area semua tipe (termasuk Cuci parit & Gorong Gorong). Target kurva = rencana '+ha2(Ra.sum_ha)+' ha setelah 2 poligon Perimeter Drain identik (OBJECTID 2 & 336) dihitung sekali (mentah '+ha2(Ra.sum_mentah_ha)+' ha). Tanpa tanggal dicatat terpisah.';break}}
- return{S,target,rows,und,note,unit}}
-function lineChart(box,o){const W=Math.max(box.clientWidth,300),H=Math.max(box.clientHeight,150),m={l:48,r:18,t:16,b:30},pw=W-m.l-m.r,ph=H-m.t-m.b;
- const all=[].concat(...o.S.map(s=>s.p));if(!all.length){box.innerHTML='<div class="empty" style="padding:20px">Tidak ada data bertanggal untuk digambar.</div>';return}
- const tn=A.u.tglNum,ts=all.map(p=>tn(p[0])),t0=Math.min(...ts),t1=Math.max(...ts),span=(t1-t0)||86400000*7,pad=all.length>1&&t1>t0?0.04*span:span/2;
- const vmax=Math.max(...all.map(p=>p[1]),o.target&&o.target.v<Math.max(...all.map(p=>p[1]))*3?o.target.v:0)*1.08||1,ys=A.u.niceStep(vmax/4),ym=ys*Math.ceil(vmax/ys);
- const X=t=>m.l+((t-(t0-pad))/(span+2*pad))*pw,Y=y=>m.t+ph-(y/ym)*ph;let s=`<svg width="${W}" height="${H}" role="img" aria-label="Kurva kumulatif">`;
- for(let y=0;y<=ym+1e-9;y+=ys)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(y)}" y2="${Y(y)}" class="gl"/><text x="${m.l-6}" y="${Y(y)+3}" class="ax" text-anchor="end">${nf(y,ys<1?1:0)}</text>`;
- if(o.target&&o.target.v<=ym)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(o.target.v)}" y2="${Y(o.target.v)}" class="tg"/><text x="${W-m.r}" y="${Y(o.target.v)-5}" class="tgl" text-anchor="end">${esc(o.target.l)}</text>`;
- o.S.forEach(se=>{if(!se.p.length)return;const pts=se.p.map(p=>[X(tn(p[0])),Y(p[1]),p]);
-  if(pts.length>1)s+=`<path d="${pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('')}" fill="none" stroke="${se.c}" stroke-width="${se.dash?1.8:2.4}"${se.dash?' stroke-dasharray="5 3"':''} stroke-linejoin="round"/>`;
-  pts.forEach(q=>s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${se.dash?2.5:3.4}" fill="#fff" stroke="${se.c}" stroke-width="2"><title>${esc(se.n)} · ${tg(q[2][0])}: ${nf(q[2][1],o.unit==='ha'?3:0)} ${o.unit}</title></circle>`)});
- let lx=-99;const uniq=[...new Set(all.map(p=>p[0]))].sort();uniq.forEach((t,i)=>{const x=X(tn(t));if(x-lx>56||i===uniq.length-1){const d=new Date(t+'T00:00:00Z');s+=`<text x="${x}" y="${H-10}" class="ax" text-anchor="middle">${d.getUTCDate()} ${BLN[d.getUTCMonth()]}</text>`;lx=x}});
- box.innerHTML=s+'</svg><div class="legend-ln">'+o.S.map(se=>`<span><i style="background:${se.c}"></i>${esc(se.n)}</span>`).join('')+'</div>'}
-function renderKurva(){const pane=$('p-kurva');if(!K.P){pane.innerHTML='<div class="empty" style="padding:16px">Memuat…</div>';return}
- const id=K.csel||csTab(K.sel),o=seriesFor(id),opts=[['lc','Land Clearing'],['rumpukan','Rumpukan'],['sto','STO – Stake Out Surveyor'],['tanam','Titik tanam (Planting / Stake Out / OFF)'],['jalan','Jalan'],['drain','Drain']];
- const heads=id==='tanam'?['Tanggal','+ titik (unik)','Planting kum.','Stake Out kum.']:['Tanggal','+ '+o.unit,'Kumulatif ('+o.unit+')'];const dd=o.unit==='ha'?3:0;
- const und=o.und&&o.und.n?`<div class="foot und">Tanpa tanggal: <b>${n0(o.und.n)}</b> ${o.unit==='ha'?'poligon':'titik'}${o.und.ha!=null?`, ${ha2(o.und.ha)} ha`:''}${o.und.lbl?' ('+o.und.lbl+')':''} — ditandai “tanpa tanggal”, tidak digambar pada kurva.</div>`:'';
- pane.innerHTML=`<div class="two-col"><div class="card chart-card"><div class="card-h"><h4>Kurva kumulatif per tanggal</h4><div class="card-tools"><select id="kvSel" aria-label="Kegiatan">${opts.map(([k,l])=>`<option value="${k}"${k===id?' selected':''}>${l}</option>`).join('')}</select></div></div><div id="kvSvg" class="svgbox"></div><div class="foot one" title="${esc(o.note.replace(/&amp;/g,'&'))}">${o.note}</div></div>
- <div class="card"><div class="card-h"><h4>Rincian per tanggal</h4><div class="card-tools"><button class="btn-mini" id="csvKv">⭳ CSV</button></div></div><div class="tscroll"><table class="dt"><thead><tr>${heads.map((h,i)=>`<th class="${i?'n':''}">${h}</th>`).join('')}</tr></thead><tbody>${o.rows.map(r=>`<tr><td>${tg(r[0])}</td>${r.slice(1).map(v=>`<td class="n">${nf(v,dd)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${heads.length}" class="empty">Tidak ada data bertanggal</td></tr>`}</tbody></table>${und}</div></div></div>`;
- $('kvSel').onchange=e=>{K.csel=e.target.value;if(['lc','rumpukan','sto','jalan','drain'].includes(K.csel))K.sel=K.csel;else if(!['stakeout','lubang','planting'].includes(K.sel))K.sel='planting';selCards();renderKurva()};
- $('csvKv').onclick=()=>A.u.csv([heads].concat(o.rows),`kurva_${id}_${A.u.stamp()}.csv`);
- lineChart($('kvSvg'),o)}
 // ---- tabel per blok ----
 const PBCOLS=[
  {k:'no',t:'Blok',sv:r=>r.no==null?1000+r.i:r.no,num:true,h:r=>`<b>${esc(r.label)}</b>`},
  {k:'luas',t:'Luas blok (ha)',num:true,f:r=>ha2(r.luas)},{k:'bk_blok',t:'Dlm Batas Kebun (ha)',num:true,f:r=>ha2(r.bk_blok)},
- {k:'lc_batas',t:'LC (ha)',num:true,f:r=>ha2(r.lc_batas)},{k:'lc_pct',t:'% LC',num:true,sv:r=>r.lc_pct==null?-1:r.lc_pct,h:r=>r.lc_pct==null?'<span class="dash" title="Tidak ada Batas Kebun pada blok ini">—</span>':`<span class="pb"><i style="width:${Math.min(r.lc_pct,100)}%"></i></span><b>${nf(r.lc_pct,1)}%</b>`},
- {k:'rumpukan_batas',t:'Rumpukan (ha)',num:true,f:r=>ha2(r.rumpukan_batas)},{k:'rp_pct',t:'% Rumpukan',num:true,sv:r=>r.rp_pct==null?-1:r.rp_pct,h:r=>r.rp_pct==null?'<span class="dash" title="Tidak ada Batas Kebun pada blok ini">—</span>':`<span class="pb"><i style="width:${Math.min(r.rp_pct,100)}%"></i></span><b>${nf(r.rp_pct,1)}%</b>`},
- {k:'rump_mt',t:'Maint.+Timbun (ha, info)',num:true,f:r=>ha2(r.rump_mt)},
+ {k:'lc_all',t:'LC (ha)',num:true,sv:r=>r.lc_all||0,f:r=>pbxH(r.lc_all)},{k:'lc_batas',t:'LC di dalam BK (ha)',num:true,f:r=>pbxH(r.lc_batas)},{k:'lc_pct',t:'% LC',num:true,sv:r=>r.lc_pct==null?-1:r.lc_pct,h:r=>r.lc_pct==null?'<span class="dash" title="Tidak ada Batas Kebun pada blok ini">—</span>':`<span class="pb"><i style="width:${Math.min(r.lc_pct,100)}%"></i></span><b>${nf(r.lc_pct,1)}%</b>`},
+ {k:'rp_all',t:'Rumpukan (ha)',num:true,sv:r=>r.rp_all||0,f:r=>pbxH(r.rp_all)},{k:'rumpukan_batas',t:'Rumpukan di dalam BK (ha)',num:true,f:r=>pbxH(r.rumpukan_batas)},{k:'rp_pct',t:'% Rumpukan',num:true,sv:r=>r.rp_pct==null?-1:r.rp_pct,h:r=>r.rp_pct==null?'<span class="dash" title="Tidak ada Batas Kebun pada blok ini">—</span>':`<span class="pb"><i style="width:${Math.min(r.rp_pct,100)}%"></i></span><b>${nf(r.rp_pct,1)}%</b>`},
  {k:'jalan_real',t:'Jalan real. (ha)',num:true,f:r=>ha2(r.jalan_real)},{k:'jalan_rencana',t:'Jalan rencana (ha)',num:true,f:r=>ha2(r.jalan_rencana)},
  {k:'drain_real',t:'Drain real. (ha)',num:true,f:r=>ha2(r.drain_real)},{k:'drain_rencana',t:'Drain rencana (ha)',num:true,f:r=>ha2(r.drain_rencana)},
  {k:'sto',t:'STO (titik)',num:true,f:r=>n0(r.sto)},{k:'so',t:'Stake Out',num:true,f:r=>n0(r.so)},{k:'lt',t:'Lubang',num:true,f:r=>n0(r.lt)},{k:'pl',t:'Planting',num:true,f:r=>n0(r.pl)},{k:'off',t:'OFF',num:true,f:r=>n0(r.off)},{k:'ref',t:'Titik plan (info)',num:true,f:r=>n0(r.ref)}];
 function pbRows(){const P=K.P,all=P.blok.map((b,i)=>{const t=P.tanam.per_blok_idx[i]||{};
   return Object.assign({},b,{_i:i,lc_pct:b.bk_blok>0.0005?b.lc_batas/b.bk_blok*100:null,rp_pct:b.bk_blok>0.0005?b.rumpukan_batas/b.bk_blok*100:null,rump_mt:(b.rump_maint||0)+(b.rump_timbun||0),
    so:t['Stake Out']||0,lt:t['Lubang Tanam']||0,pl:t['Planting']||0,off:t['OFF Planting']||0,ref:t.ref||0})});
- return K.showAll?all:all.filter(r=>r.lc_batas>0.0005||r.rumpukan_batas>0.0005||r.rump_mt>0.0005||r.jalan_real>0.0005||r.drain_real>0.0005||r.sto||r.so||r.lt||r.pl||r.off)}
+ // v9b: selalu semua blok (45). LC & Rumpukan = Σ atribut bagian di dalam BK, proporsional per poligon (aturan kartu)
+ all.forEach(r=>{r.lc_all=null;r.rp_all=null;r._lcb=r.lc_batas;r._rpb=r.rumpukan_batas;r.lc_batas=null;r.rumpukan_batas=null});
+ if(pbaEnsure()){const C=PBA.cache;all.forEach(r=>{const i=r._i;
+   if(C.lc){r.lc_all=C.lc.acc[i]||0;r.lc_batas=C.lc.accIn[i]||0}
+   if(C.rumpukan){r.rp_all=C.rumpukan.acc[i]||0;r.rumpukan_batas=C.rumpukan.accIn[i]||0}
+   r.lc_pct=r.bk_blok>0.0005?r.lc_batas/r.bk_blok*100:null;r.rp_pct=r.bk_blok>0.0005?r.rumpukan_batas/r.bk_blok*100:null})}
+ return all}
 function renderPB(){const pane=$('p-pb');if(!K.P){pane.innerHTML='<div class="empty" style="padding:16px">Memuat…</div>';return}
  A.sort.pb=A.sort.pb||{k:'no',d:1};const base=pbRows(),rows=A.u.sortRows(base,A.sort.pb,PBCOLS),S=k=>A.u.sum(rows,r=>r[k]||0);
- const foot=`<tr><td><b>Total (${rows.length} blok)</b></td>${PBCOLS.slice(1).map(c=>{const k=c.k;if(k==='lc_pct')return`<td class="n"><b>${nf(S('bk_blok')>0?S('lc_batas')/S('bk_blok')*100:0,1)}%</b></td>`;if(k==='rp_pct')return`<td class="n"><b>${nf(S('bk_blok')>0?S('rumpukan_batas')/S('bk_blok')*100:0,1)}%</b></td>`;return`<td class="n"><b>${['sto','so','lt','pl','off','ref'].includes(k)?n0(S(k)):ha2(S(k))}</b></td>`}).join('')}</tr>`;
- pane.innerHTML=`<div class="card" style="height:100%"><div class="card-h"><h4>Progres per blok — semua kegiatan <small>(klik baris = zoom ke blok)</small></h4><div class="card-tools"><label class="chk"><input type="checkbox" id="pbAll"${K.showAll?' checked':''}> semua blok</label><button class="btn-mini" id="csvPB">⭳ CSV</button></div></div><div class="tscroll">${A.u.tableHTML('pb',PBCOLS,rows,r=>r.no==null?'':'tanam:'+r.no,foot)}</div>
- <div class="foot">% LC / % Rumpukan = luas union di dalam Batas Kebun ∩ blok ÷ luas (Batas Kebun ∩ blok); “—” bila blok tidak punya Batas Kebun (bukan 0%). Rumpukan = hanya kelas Rumpukan; Maintenance + Timbun = info luas. Jalan/Drain = luas union poligon ∩ blok. Tanam = jumlah titik layer Realisasi Titik Tanam (SHP dedup) per blok (field Blok; kode pokok B11/R001/02); titik plan = informasi saja. LC per blok di sini = seluruh LC (tab “LC · Progres Blok” mengikuti filter).</div></div>`;
+ const foot=`<tr><td><b>Total (${rows.length} blok)</b></td>${PBCOLS.slice(1).map(c=>{const k=c.k;if(k==='lc_pct')return`<td class="n"><b>${pbxReady()?nf((S('lc_batas')+PBA.cache.lc.outIn)/BKP()*100,1)+'%':'…'}</b></td>`;if(k==='rp_pct')return`<td class="n"><b>${pbxReady()?nf((S('rumpukan_batas')+PBA.cache.rumpukan.outIn)/BKP()*100,1)+'%':'…'}</b></td>`;if((k==='lc_all'||k==='rp_all')&&!pbxReady())return '<td class="n"><b>…</b></td>';if(!pbxReady()&&(k==='lc_batas'||k==='rumpukan_batas'))return '<td class="n"><b>…</b></td>';if(k==='lc_all'&&pbxReady())return`<td class="n"><b>${ha2(S('lc_all')+PBA.cache.lc.out)}</b></td>`;if(k==='rp_all'&&pbxReady())return`<td class="n"><b>${ha2(S('rp_all')+PBA.cache.rumpukan.out)}</b></td>`;if(k==='lc_batas')return`<td class="n"><b>${ha2(S('lc_batas')+PBA.cache.lc.outIn)}</b></td>`;if(k==='rumpukan_batas')return`<td class="n"><b>${ha2(S('rumpukan_batas')+PBA.cache.rumpukan.outIn)}</b></td>`;return`<td class="n"><b>${['sto','so','lt','pl','off','ref'].includes(k)?n0(S(k)):ha2(S(k))}</b></td>`}).join('')}</tr>`;
+ pane.innerHTML=`<div class="card" style="height:100%"><div class="card-h"><h4>Semua kegiatan per blok <small>(klik baris = zoom ke blok)</small></h4><div class="card-tools"><button class="btn-mini" id="csvPB">⭳ CSV</button></div></div><div class="tscroll">${A.u.tableHTML('pb',PBCOLS,rows,r=>r.no==null?'':'tanam:'+r.no,foot)}
+  ${ketPB()}${pbExtra()}</div></div>`;
  A.u.wireSort(pane,'pb');pane.querySelectorAll('tr[data-hl]').forEach(r=>r.onkeydown=A.u.rowKeyHandler);
- $('pbAll').onchange=e=>{K.showAll=e.target.checked;renderPB()};
  $('csvPB').onclick=()=>A.u.csv([PBCOLS.map(c=>c.t)].concat(rows.map(r=>PBCOLS.map(c=>c.k==='no'?r.label:c.k==='lc_pct'||c.k==='rp_pct'?(r[c.k]==null?'':r[c.k].toFixed(2)):(typeof r[c.k]==='number'?r[c.k]:r[c.k])))),`progres_per_blok_${A.u.stamp()}.csv`);
  A.u.markSel()}
 // ---- pasang tab ----
-A.TABS.ring=renderRing;A.TABS.kurva=renderKurva;A.TABS.pb=renderPB;
+
 function boot(){
  if(!A.ready){setTimeout(boot,120);return}
- Vault.getJSON('data/progres.json?v=202612091200').then(P=>{K.P=P;K.F=figures(P);
-  renderCards();A.renderTab();
+ Vault.getJSON('data/progres.json?v=202612091400').then(P=>{K.P=P;K.F=figures(P);
+  renderCards();fillDk();A.renderTab();
   const d=P.meta.tanggal_data,[y,m]=d.split('-');const per=$('periode'),up=$('lastUpd');
-  if(per)per.textContent=`Periode: ${['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][m-1]} ${y}`;if(up)up.textContent=tg(d).replace(/ (\w+) /,(a,b)=>' '+['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][BLN.indexOf(b)]+' ');
+  if(per)per.textContent=`Periode: ${['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][m-1]} ${y}`;if(up)up.textContent=tg(d);
   if(window.DateRange&&!K._drBound){K._drBound=true;DateRange.onChange(()=>{K.refreshWeek();const a=ACT[K.sel];if(a)ensureAndApply(a,false).then(()=>genStats(a));if(window.UiState)UiState.save()})}
   K.ready=true;
   if(window.UiState){UiState.restoreKegiatan();UiState.hook()}
@@ -480,5 +364,216 @@ async function cariKode(){const q=$('kodeQ').value,res=$('kodeRes');if(!q.trim()
  res.innerHTML=`<b>${n}</b>${note}: ${r.hits.length} titik (${hs.map(o=>Atlas.lay[o.id].name+' ×'+o.hit.length).join(', ')}).`}
 if($('kodeGo')){$('kodeGo').onclick=cariKode;$('kodeQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();cariKode()}}}
 if($('actBack'))$('actBack').onclick=closeAct;
+// ================= v9: panel Analitik mengikuti kegiatan terpilih (grafik, per blok, alat & operator, tabel) =================
+K.dk='lc';
+const DK={
+ rumpukan:{lyr:'rumpukan',kind:'poly',val:p=>+p.Luas||0,cls:p=>p.Name||'(tanpa kelas)',clsLab:'Kelas',basis:'Σ kolom Luas semua kelas'},
+ jalan:{lyr:'jalan_realisasi',kind:'poly',val:p=>(+p.Shape_Area||0)/1e4,cls:p=>p.Name||'(tanpa tipe)',clsLab:'Tipe jalan',basis:'Σ Shape_Area ÷ 10.000'},
+ drain:{lyr:'drain_realisasi',kind:'poly',val:p=>(+p.Shape_Area||0)/1e4,cls:p=>p.Name||'(tanpa tipe)',clsLab:'Tipe drain',basis:'Σ Shape_Area ÷ 10.000'},
+ statuslahan:{lyr:'status_lahan_dnp',kind:'poly',noDate:true,val:p=>+p.Luas||0,cls:p=>p.Status_Lah||'(tanpa status)',clsLab:'Status',basis:'Σ kolom Luas'},
+ sto:{lyr:'sto',kind:'pts',cls:p=>p.Name||'(tanpa jenis)',clsLab:'Jenis STO'},
+ planting:{lyr:'titik_tanam_realisasi',kind:'pts',cls:p=>catOf(p),clsLab:'Tahap',keep:p=>catOf(p)!=='Plan Titik Tanam'}};
+K.DK=DK;
+const PLCATS=[['Planting','#2fb300'],['Stake Out','#005ce6'],['Lubang Tanam','#8a5a00'],['OFF Planting','#e60000']];
+const PLLAB={'Stake Out':'Stake Out Titik Tanam'};
+const BKP=()=>(K.F&&K.F.lc&&K.F.lc.penyebut)||288.6584;
+const ymdF=s=>{if(!s)return'tanpa tanggal';const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s));return m?`${m[3]}/${m[2]}/${m[1]}`:String(s)};
+K.ymdF=ymdF;
+function wkStart(t){const d=new Date(t+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)}
+function fillDk(){const s=$('dkAct');if(!s)return;if(!s.options.length){s.innerHTML=ACTS.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');s.onchange=()=>{const v=s.value;if(K.sel!==v&&K.openAct)openAct(v,false);else setDk(v)}}if(s.value!==K.dk)s.value=K.dk}
+function setDk(id,silent){if(!ACT[id])return;K.dk=id;fillDk();if(!silent||document.body.classList.contains('dock-open'))A.renderTab()}
+K.setDk=setDk;A.setDk=setDk;
+function isFlt(a){const f=fltOf(a.id);return a.noDate?!!(f.blok||f.peng||f.op):fltActive(f)}
+K.isFlt=isFlt;
+// ---- baris data (mengikuti filter kegiatan + rentang tanggal global) ----
+const RC={};
+function dkKey(a){const f=fltOf(a.id),r=dateR();return [a.id,f.blok,f.peng,f.op,a.noDate?'':r.from+'|'+r.to].join('|')}
+function dkReady(a){const s=Atlas.st[DK[a.id].lyr];return !!(s&&(s.pts||(s.data&&s.data.features)))}
+function dkRows(a){const d=DK[a.id],k=dkKey(a);if(RC[a.id]&&RC[a.id].k===k)return RC[a.id].rows;
+ const s=Atlas.st[d.lyr],f=fltOf(a.id),out=[];
+ const ok=p=>(!d.keep||d.keep(p))&&(d.noDate?matchFltBase(p,f):matchFlt(p,f));
+ if(d.kind==='pts'){const P=s.pts;for(let i=0;i<P.n;i++){const p=Atlas.rowProps(P,i);if(!ok(p))continue;out.push({p,i,t:p.Tanggal||'',v:1,c:d.cls(p),lat:P.lat[i],lon:P.lon[i]})}}
+ else s.data.features.forEach((ft,i)=>{const p=ft.properties;if(!ok(p))return;out.push({p,i,ft,t:d.noDate?'':(p.Tanggal||''),v:d.val(p),c:d.cls(p)})});
+ out.forEach((r,j)=>r._i=j);RC[a.id]={k,rows:out};return out}
+K.dkRows=dkRows;
+// ---- geometri: proporsi di dalam Batas Kebun & per blok (UTM 48S, sama dengan aturan kartu) ----
+const GC={},PB={};
+function gInfo(a,r){const d=DK[a.id],k=d.lyr+':'+r.i;let g=GC[k];if(g)return g;const G=A.geo;
+ const M=G.toMulti(r.ft.geometry),ar=G.areaM2(M),I=G.clipX('intersection',M,A.batasM);
+ g=GC[k]={M,bb:G.bboxM(M),ar,frac:ar>0&&I?Math.min(1,G.areaM2(I)/ar):0,err:!I};return g}
+function blkFrac(a,r){const g=gInfo(a,r);if(g.blk)return g.blk;const G=A.geo,o={};
+ A.blocks.forEach(b=>{if(!G.bbHit(g.bb,b.bb))return;const I=G.clipX('intersection',g.M,b.M);if(!I)return;const x=G.areaM2(I);if(x>0.5)o[b.i]=Math.min(1,x/g.ar)});return g.blk=o}
+function llbb(gm){let a=1e9,b=1e9,c=-1e9,d=-1e9;(gm.type==='Polygon'?[gm.coordinates]:gm.coordinates).forEach(p=>p[0].forEach(([x,y])=>{if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}));return[a,b,c,d]}
+function ptBlock(a,r){const lyr=DK[a.id].lyr,m=PB[lyr]||(PB[lyr]={});if(r.i in m)return m[r.i];let res=null;
+ for(const b of A.blocks){if(!b.llbb)b.llbb=llbb(b.f.geometry);const q=b.llbb;if(r.lon<q[0]||r.lon>q[2]||r.lat<q[1]||r.lat>q[3])continue;const gm=b.f.geometry;
+  if(gm.type==='Polygon'?Atlas.inPoly(gm.coordinates,r.lon,r.lat):gm.coordinates.some(p=>Atlas.inPoly(p,r.lon,r.lat))){res=b.i;break}}
+ return m[r.i]=res}
+function agg(a,rows,mode){const area=DK[a.id].kind==='poly',g={},und={n:0,v:0},cls={};let tot=0,din=0;
+ rows.forEach(r=>{const fr=area?gInfo(a,r).frac:0;tot+=r.v;din+=r.v*fr;const c=cls[r.c]||(cls[r.c]={k:r.c,v:0,n:0,din:0});c.v+=r.v;c.n++;c.din+=r.v*fr;
+  if(!r.t){und.n++;und.v+=r.v;return}const k=mode==='week'?wkStart(r.t):r.t;const o=g[k]||(g[k]={k,add:0,din:0,n:0,per:{}});o.add+=r.v;o.din+=r.v*fr;o.n++;o.per[r.c]=(o.per[r.c]||0)+r.v});
+ let c=0,ci=0;const pc={};
+ const pts=Object.keys(g).sort().map(k=>{const o=g[k];c+=o.add;ci+=o.din;Object.entries(o.per).forEach(([x,v])=>pc[x]=(pc[x]||0)+v);return Object.assign(o,{cum:c,cumIn:ci,pc:Object.assign({},pc)})});
+ return{pts,und,tot,din,dout:tot-din,cls:Object.values(cls).sort((x,y)=>y.v-x.v),n:rows.length}}
+K.dkAgg=agg;
+// ---- bantuan tampilan ----
+function kpiRow(list){return `<div class="lc-kpis g-kpis">${list.map(c=>`<div class="ck"><span class="ck-l">${c.l}</span><span class="ck-v">${c.v}${c.u?`<small>${c.u}</small>`:''}</span>${c.s?`<span class="ck-s">${c.s}</span>`:''}</div>`).join('')}</div>`}
+function paneMsg(id,html){const p=$(id);if(p)p.innerHTML=`<div class="g-note">${html}</div>`}
+function needLayer(a,pane){if(dkReady(a))return false;paneMsg(pane,`Memuat data ${esc(a.name)}…`);
+ Atlas.ensure(DK[a.id].lyr).then(()=>{if(K.dk===a.id)A.renderTab()}).catch(e=>paneMsg(pane,'Data gagal dimuat: '+esc(e&&e.message||e)));return true}
+function ketHtml(id){const F=K.F||{};
+ const sp={lc:'Land Clearing: angka besar = Σ kolom Luas semua poligon, termasuk yang di luar Batas Kebun. Tidak dijumlah dengan Rumpukan.',
+  rumpukan:'Rumpukan: angka besar = Σ kolom Luas semua kelas (Rumpukan, Maintenance, Timbun), termasuk di luar Batas Kebun. Tidak dijumlah dengan Land Clearing.',
+  jalan:'Jalan: angka = Σ Shape_Area ÷ 10.000 semua tipe (kolom Luas jalan berisi m², tidak dipakai). Rencana jalan hanya pembanding (garis info).',
+  drain:`Drain: angka = Σ Shape_Area ÷ 10.000 semua tipe. Rencana Perimeter Drain berisi 2 poligon identik (OBJECTID 2 & 336), dihitung sekali${F.drain?` (rencana ${ha2(F.drain.plan)} ha)`:''}.`,
+  statuslahan:'Status Lahan: Σ kolom Luas. Bukan kegiatan bertahap, tidak punya tanggal progres, tidak dijumlah dengan LC/Rumpukan.',
+  sto:'STO – Stake Out Surveyor: jumlah titik saja, tanpa target dan tanpa persen.',
+  planting:'Titik tanam: titik unik setelah dedup 3 m. Plan Titik Tanam = acuan, bukan target (tidak ada % capaian).'}[id]||'';
+ return `<details class="ket"><summary>Keterangan angka</summary><p>${esc(sp)}</p><p><b>% Batas Kebun</b> = luas yang berada di dalam Batas Kebun ÷ ${ha2(BKP())} ha. Bagian dalam/luar dihitung per poligon menurut proporsi geometri (UTM 48S).</p><p><b>Minggu ini</b> = Senin–Minggu minggu berjalan (zona Asia/Jakarta), dihitung dari kolom Tanggal, bukan field Code. Data tanpa tanggal ditandai “tanpa tanggal” dan tidak digambar di grafik.</p><p>Data terbaru: <b>${K.P?ymdF(K.P.meta.tanggal_data):'–'}</b>. Format tanggal dd/mm/yyyy.</p></details>`}
+A.ketHtml=ketHtml;K.ketHtml=ketHtml;
+// ---- Grafik ----
+function genTren(a){const pane='p-tren';if(needLayer(a,pane))return;
+ const d=DK[a.id],rows=dkRows(a),mode=A.mode,G=agg(a,rows,mode),area=d.kind==='poly',flt=isFlt(a),F=K.F,dec=area?2:0,wkm=mode==='week';
+ const w=weekBounds(),wsum=rows.filter(r=>r.t&&r.t>=w.from&&r.t<=w.to&&(a.id!=='planting'||r.c==='Planting')).reduce((s,r)=>s+r.v,0);
+ let cards;
+ if(area){const off=!flt&&F[a.id];const tot=off?off.real:G.tot,din=off?off.dalam:G.din,dout=off?off.luar:G.dout,pct=off?off.pct:din/BKP()*100;
+  cards=[{l:flt?'Total (terfilter)':'Total',v:ha2(tot),u:'ha',s:`${n0(G.n)} poligon · ${esc(d.basis)}`},{l:'Di dalam Batas Kebun',v:ha2(din),u:'ha',s:`<b>${nf(pct,1)}%</b> dari ${ha2(BKP())} ha`},{l:'Di luar Batas Kebun',v:ha2(dout),u:'ha',s:'tidak masuk persen'}];
+  if(!d.noDate)cards.push({l:'Minggu ini',v:ha2(wsum),u:'ha',s:`${ymdF(w.from)} – ${ymdF(w.to)}`},{l:'Tanpa tanggal',v:n0(G.und.n),u:'poligon',s:G.und.n?ha2(G.und.v)+' ha · tidak digambar':'semua bertanggal'});
+  A.dkStat={id:a.id,flt,tot,din,dout,pct,n:G.n,und:G.und,clientTot:G.tot,clientDin:G.din,cumLast:G.pts.length?G.pts[G.pts.length-1].cum:0,cumInLast:G.pts.length?G.pts[G.pts.length-1].cumIn:0,dates:G.pts.length}}
+ else{const per={};G.cls.forEach(c=>per[c.k]=c.v);
+  cards=a.id==='planting'?PLCATS.map(([c])=>({l:PLLAB[c]||c,v:n0(per[c]||0),u:'titik'})):[{l:flt?'Total (terfilter)':'Total',v:n0(G.tot),u:'titik',s:'jumlah titik, tanpa target'}];
+  cards.push({l:a.id==='planting'?'Planting minggu ini':'Minggu ini',v:n0(wsum),u:'titik',s:`${ymdF(w.from)} – ${ymdF(w.to)}`},{l:'Tanpa tanggal',v:n0(G.und.n),u:'titik',s:G.und.n?'tidak digambar':'semua bertanggal'});
+  A.dkStat={id:a.id,flt,tot:G.tot,n:G.n,und:G.und,per,cumLast:G.pts.length?G.pts[G.pts.length-1].cum:0,dates:G.pts.length}}
+ const P=$(pane);
+ if(d.noDate){
+  P.innerHTML=kpiRow(cards)+`<div class="two-col"><div class="card chart-card"><div class="card-h"><h4>Luas per status</h4></div><div class="g-note small" id="dkNoDate">${esc(a.name)} tidak punya tanggal progres (bukan kegiatan bertahap), jadi tidak ada kurva per tanggal. Grafik ini menampilkan luas per status.</div><div class="pbody">${barsMini(G.cls.map(c=>({l:c.k,v:c.v,t:ha2(c.v)+' ha',s:n0(c.n)+' poligon'})))}</div></div>
+  <div class="card"><div class="card-h"><h4>Rincian per status</h4><div class="card-tools"><button class="btn-mini" id="csvDk">⭳ CSV</button></div></div><div class="tscroll"><table class="dt" id="dkTbl"><thead><tr><th>Status</th><th class="n">Poligon</th><th class="n">Luas (ha)</th><th class="n">Di dalam BK (ha)</th><th class="n">% Batas Kebun</th></tr></thead><tbody>${G.cls.map(c=>`<tr><td>${esc(c.k)}</td><td class="n">${n0(c.n)}</td><td class="n">${ha2(c.v)}</td><td class="n">${ha2(c.din)}</td><td class="n">${nf(c.din/BKP()*100,1)}%</td></tr>`).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="n"><b>${n0(G.n)}</b></td><td class="n"><b>${ha2(G.tot)}</b></td><td class="n"><b>${ha2(G.din)}</b></td><td class="n"><b>${nf(G.din/BKP()*100,1)}%</b></td></tr></tfoot></table></div></div></div>`+ketHtml(a.id);
+  $('csvDk').onclick=()=>A.u.csv([['Status','Poligon','Luas_ha','Dalam_BK_ha','Pct_Batas_Kebun']].concat(G.cls.map(c=>[c.k,c.n,c.v.toFixed(4),c.din.toFixed(4),(c.din/BKP()*100).toFixed(2)])),`status_lahan_${A.u.stamp()}.csv`);
+  A.dkAgg=G;return}
+ const heads=area?['+ ha','Kumulatif (ha)','Kum. di dalam BK (ha)','% Batas Kebun']:(a.id==='planting'?PLCATS.map(([c])=>(PLLAB[c]||c)+' (kum.)'):['+ titik','Kumulatif (titik)']);
+ const body=G.pts.map(p=>`<tr data-hl="gd:${a.id}:${mode}:${p.k}" tabindex="0"><td>${ymdF(p.k)}</td>${area?`<td class="n">${ha2(p.add)}</td><td class="n">${ha2(p.cum)}</td><td class="n">${ha2(p.cumIn)}</td><td class="n">${nf(p.cumIn/BKP()*100,1)}%</td>`:a.id==='planting'?PLCATS.map(([c])=>`<td class="n">${n0(p.pc[c]||0)}</td>`).join(''):`<td class="n">${n0(p.add)}</td><td class="n">${n0(p.cum)}</td>`}</tr>`).join('');
+ const undTxt=G.und.n?`<b>${n0(G.und.n)}</b> ${area?'poligon':'titik'} tanpa tanggal${area?' ('+ha2(G.und.v)+' ha)':''} — tidak digambar.`:'Semua data punya tanggal.';
+ const ref=a.id==='rumpukan'?{v:BKP(),l:'Batas Kebun '+ha2(BKP())+' ha'}:(a.id==='jalan'||a.id==='drain')&&F[a.id]?{v:F[a.id].plan,l:'Rencana '+ha2(F[a.id].plan)+' ha (info)'}:null;
+ const series=a.id==='planting'?PLCATS.map(([c,col],j)=>({n:PLLAB[c]||c,c:col,main:j===0,pts:G.pts.filter(p=>p.pc[c]!=null).map(p=>({k:p.k,v:p.pc[c],hl:j===0?`gd:${a.id}:${mode}:${p.k}`:null}))})).filter(s=>s.pts.length)
+  :[{n:a.name,c:a.color,main:true,pts:G.pts.map(p=>({k:p.k,v:p.cum,add:p.add,hl:`gd:${a.id}:${mode}:${p.k}`}))}];
+ const lg=series.length>1?`<div class="legend-ln">${series.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.n)}</span>`).join('')}</div>`:'';
+ P.innerHTML=kpiRow(cards)+`<div class="two-col"><div class="card chart-card"><div class="card-h"><h4>${esc(a.name)} kumulatif ${wkm?'per minggu':'per tanggal'}</h4><div class="seg" role="group" aria-label="Agregasi"><button data-m="day" class="${!wkm?'on':''}">Per tanggal</button><button data-m="week" class="${wkm?'on':''}">Per minggu</button></div></div>${lg}<div id="dkSvg" class="svgbox"></div><div class="foot one und">${undTxt}${ref?' Garis putus-putus = '+esc(ref.l)+'.':''}</div></div>
+ <div class="card"><div class="card-h"><h4>Rincian ${wkm?'mingguan':'per tanggal'}</h4><div class="card-tools"><button class="btn-mini" id="csvDk">⭳ CSV</button></div></div><div class="tscroll"><table class="dt" id="dkTbl"><thead><tr><th>${wkm?'Minggu mulai':'Tanggal'}</th>${heads.map(h=>`<th class="n">${h}</th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan="${heads.length+1}" class="empty">Tidak ada data bertanggal${flt?' pada filter ini':''}</td></tr>`}</tbody></table></div></div></div>`+ketHtml(a.id);
+ P.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{A.mode=b.dataset.m;A.renderTab()});
+ P.querySelectorAll('tr[data-hl]').forEach(r=>r.onkeydown=A.u.rowKeyHandler);
+ $('csvDk').onclick=()=>A.u.csv([[wkm?'Minggu_mulai':'Tanggal'].concat(heads)].concat(G.pts.map(p=>[ymdF(p.k)].concat(area?[p.add.toFixed(4),p.cum.toFixed(4),p.cumIn.toFixed(4),(p.cumIn/BKP()*100).toFixed(2)]:a.id==='planting'?PLCATS.map(([c])=>p.pc[c]||0):[p.add,p.cum]))),`grafik_${a.id}_${A.u.stamp()}.csv`);
+ A.drawCum($('dkSvg'),{series,ref,unit:area?'ha':'titik',dec,label:'Grafik kumulatif '+a.name});
+ A.dkAgg=G}
+// ---- Per blok ----
+function genBlok(a){const pane='p-blok';if(a.id==='planting'){A.LC.tanam();return}if(needLayer(a,pane))return;
+ const d=DK[a.id],rows=dkRows(a),area=d.kind==='poly',acc={},cls={};let out=0,tot=0;
+ rows.forEach(r=>{tot+=r.v;const c=cls[r.c]||(cls[r.c]={l:r.c,v:0,n:0});c.v+=r.v;c.n++;
+  if(area){const bf=blkFrac(a,r);let s=0;Object.entries(bf).forEach(([bi,fr])=>{const o=acc[bi]||(acc[bi]={v:0,n:0});o.v+=r.v*fr;o.n++;s+=fr});out+=r.v*Math.max(0,1-s)}
+  else{const bi=ptBlock(a,r);if(bi==null)out+=1;else{const o=acc[bi]||(acc[bi]={v:0,n:0});o.v+=1;o.n++}}});
+ const list=Object.entries(acc).map(([bi,o])=>{const b=A.blocks[+bi];return{_i:+bi,no:b.no,label:b.label,v:o.v,n:o.n,share:tot?o.v/tot*100:0}}).filter(r=>r.v>(area?0.00005:0));
+ const fv=v=>area?ha2(v):n0(v),sid='gb_'+a.id;
+ const cols=[{k:'no',t:'Blok',num:true,sv:r=>r.no==null?1000+r._i:r.no,h:r=>`<b>${esc(r.label)}</b>`},{k:'v',t:area?'Luas (ha)':'Jumlah titik',num:true,f:r=>fv(r.v)},{k:'share',t:'% dari total',num:true,h:r=>`<span class="pb"><i style="width:${Math.min(r.share,100)}%"></i></span><b>${nf(r.share,1)}%</b>`},{k:'n',t:area?'Jumlah poligon':'Titik',num:true,f:r=>n0(r.n)}];
+ A.sort[sid]=A.sort[sid]||{k:'no',d:1};
+ const sorted=A.u.sortRows(list,A.sort[sid],cols);
+ const foot=`<tr><td>Di luar semua blok</td><td class="n">${fv(out)}</td><td class="n">${tot?nf(out/tot*100,1):'0,0'}%</td><td></td></tr><tr><td><b>Total</b></td><td class="n"><b>${fv(tot)}</b></td><td class="n"><b>100,0%</b></td><td class="n"><b>${n0(rows.length)}</b></td></tr>`;
+ const cl=Object.values(cls).sort((x,y)=>y.v-x.v).map(c=>({l:c.l,v:c.v,t:fv(c.v)+(area?' ha':' titik'),s:n0(c.n)+(area?' poligon':'')}));
+ $(pane).innerHTML=`<div class="two-col wide-left"><div class="card"><div class="card-h"><h4>${esc(a.name)} per blok <small>(klik baris = zoom ke blok)</small></h4><div class="card-tools"><button class="btn-mini" id="csvGb">⭳ CSV</button></div></div><div class="tscroll">${A.u.tableHTML(sid,cols,sorted,r=>r.no==null?'':'tanam:'+r.no,foot)}</div></div>
+ <div class="card side-card"><div class="card-h"><h4>Per ${esc(d.clsLab.toLowerCase())}</h4></div><div class="pbody">${barsMini(cl)}</div><div class="foot">${area?'Luas tiap poligon dibagi ke blok menurut proporsi geometri yang jatuh di blok itu (UTM 48S), lalu dijumlah, sehingga total sama dengan angka kartu.':'Titik dihitung pada blok tempat titik berada di peta.'}${isFlt(a)?' Mengikuti filter.':''}</div></div></div>`;
+ A.u.wireSort($(pane),sid);$(pane).querySelectorAll('tr[data-hl]').forEach(r=>r.onkeydown=A.u.rowKeyHandler);
+ $('csvGb').onclick=()=>A.u.csv([['Blok',area?'Luas_ha':'Titik','Pct_total','Jumlah']].concat(sorted.map(r=>[r.label,area?r.v.toFixed(4):r.v,r.share.toFixed(2),r.n]),[['Di luar semua blok',area?out.toFixed(4):out,tot?(out/tot*100).toFixed(2):'0','']]),`${a.id}_per_blok_${A.u.stamp()}.csv`);
+ A.dkBlok={id:a.id,rows:list,out,tot};A.u.markSel()}
+// ---- Alat & operator ----
+function genProd(a){const P=$('p-prod');
+ if(a.id!=='rumpukan'){P.innerHTML=`<div class="g-note" id="prodNa">Layer <b>${esc(a.name)}</b> tidak punya data alat (Pengerjaan) atau operator, jadi tidak ada rincian alat &amp; operator untuk kegiatan ini. Lihat tab <b>Grafik</b>, <b>Per blok</b>, atau <b>Tabel data</b>.</div>`;return}
+ if(needLayer(a,'p-prod'))return;
+ const rows=dkRows(a).map(r=>r.p),on=isFlt(a),rp=recapBy(rows,'Pengerjaan'),ro=recapBy(rows,'Operator'),rt=recapBy(rows,'Tanggal');
+ const tglRows=rt.rows.slice().sort((x,y)=>x.k===TANPA?1:y.k===TANPA?-1:x.k<y.k?-1:1).map(r=>({k:r.k===TANPA?'tanpa tanggal':ymdF(r.k),ha:r.ha,n:r.n,share:r.share}));
+ P.innerHTML=`<div class="flt-sum" id="rRecapHead">${on?'Hasil filter':'Semua poligon'}: <b>${n0(rows.length)}</b> poligon · jumlah Luas <b>${ha2(rp.tot)} ha</b> (semua kelas).</div><div class="three-col"><div class="card"><div class="card-h"><h4>Per alat (Pengerjaan)</h4></div><div class="pbody">${recapBars(rp,'rPeng')}</div></div><div class="card"><div class="card-h"><h4>Per operator</h4></div><div class="pbody">${recapBars(ro,'rOp')}</div></div><div class="card"><div class="card-h"><h4>Per tanggal</h4></div><div class="pbody">${recapBars({tot:rt.tot,rows:tglRows},'rTgl')}</div></div></div>`}
+// ---- Tabel data ----
+const TC={
+ rumpukan:[['OBJECTID','ID',1],['Tanggal','Tanggal'],['Name','Kelas'],['_v','Luas (ha)',1,'ha'],['_in','Di dalam BK (ha)',1,'ha'],['Pengerjaan','Alat'],['Operator','Operator'],['Blok_utama','Blok',1]],
+ jalan:[['OBJECTID','ID',1],['Tanggal','Tanggal'],['Name','Tipe'],['_v','Luas (ha)',1,'ha'],['_in','Di dalam BK (ha)',1,'ha'],['Blok_utama','Blok',1]],
+ drain:[['OBJECTID','ID',1],['Tanggal','Tanggal'],['Name','Tipe'],['_v','Luas (ha)',1,'ha'],['_in','Di dalam BK (ha)',1,'ha'],['Volumem3','Volume (m³)',1,'n0'],['Blok_utama','Blok',1]],
+ statuslahan:[['OBJECTID','ID',1],['Status_Lah','Status'],['N_Pemilik','Pemilik'],['Nama_SKTH','Nama SKTH'],['_v','Luas (ha)',1,'ha'],['_in','Di dalam BK (ha)',1,'ha'],['Survey_Dat','Tgl survei'],['Blok_utama','Blok',1]],
+ sto:[['OBJECTID','ID',1],['Tanggal','Tanggal'],['Name','Jenis'],['No_Blok','Blok']],
+ planting:[['Kode_Pokok','Kode pokok'],['_c','Tahap'],['Tanggal','Tanggal'],['Blok','Blok'],['Row','Row (baris)'],['Pohon','Pohon']]};
+A.pg=A.pg||{};
+function cellTxt(c,o){const x=o[c[0]];if(c[0]==='Tanggal'||c[0]==='Survey_Dat')return x?ymdF(x):(c[0]==='Tanggal'?'tanpa tanggal':'–');if(c[3]==='ha')return x==null?'–':ha2(x);if(c[3]==='n0')return x==null||x===''?'–':n0(x);if(x==null||String(x).trim()==='')return'–';return String(x)}
+function genTabel(a){const pane='p-tabel';if(needLayer(a,pane))return;
+ const d=DK[a.id],rows=dkRows(a),area=d.kind==='poly',sid='gt_'+a.id,defs=TC[a.id];
+ const objs=rows.map(r=>Object.assign({},r.p,{_i:r._i,_v:r.v,_c:PLLAB[r.c]||r.c,_in:area?r.v*gInfo(a,r).frac:null}));
+ const cols=defs.map(c=>({k:c[0],t:c[1],num:!!c[2],sv:(c[0]==='Tanggal'||c[0]==='Survey_Dat')?(o=>o[c[0]]||''):undefined,f:o=>cellTxt(c,o)}));
+ A.sort[sid]=A.sort[sid]||{k:defs[0][0],d:1};
+ const sorted=A.u.sortRows(objs,A.sort[sid],cols),lim=A.pg[a.id]||200,shown=sorted.slice(0,lim);
+ const sumC=k=>objs.reduce((s,o)=>s+(+o[k]||0),0);
+ const foot=`<tr>${cols.map((c,j)=>j===0?`<td><b>Total</b></td>`:c.k==='_v'||c.k==='_in'?`<td class="n"><b>${ha2(sumC(c.k))}</b></td>`:j===1?`<td>${n0(objs.length)} row (baris)</td>`:'<td></td>').join('')}</tr>`;
+ $(pane).innerHTML=`<div class="card full"><div class="card-h"><h4>Tabel data ${esc(a.name)} <small>(${isFlt(a)?'sesuai filter':'semua data'} · klik judul kolom = urutkan · klik baris = zoom)</small></h4><div class="card-tools"><button class="btn-mini" id="csvGt">⭳ Ekspor CSV</button></div></div><div class="tscroll">${A.u.tableHTML(sid,cols,shown,o=>'gf:'+a.id+':'+o._i,foot)}
+ <div class="g-more" id="gtInfo">Menampilkan ${n0(shown.length)} dari ${n0(objs.length)} row (baris).${objs.length>shown.length?` <button type="button" class="btn-mini" id="gtMore">Tampilkan 200 row (baris) lagi</button>`:''}</div></div></div>`;
+ A.u.wireSort($(pane),sid);$(pane).querySelectorAll('tr[data-hl]').forEach(r=>r.onkeydown=A.u.rowKeyHandler);
+ const mo=$('gtMore');if(mo)mo.onclick=()=>{A.pg[a.id]=lim+200;A.renderTab()};
+ $('csvGt').onclick=()=>A.u.csv([defs.map(c=>c[1])].concat(sorted.map(o=>defs.map(c=>{const x=o[c[0]];if(c[0]==='Tanggal'||c[0]==='Survey_Dat')return x?ymdF(x):'';if(c[3]==='ha')return x==null?'':(+x).toFixed(4);return x==null?'':x}))),`${a.id}_tabel_${A.u.stamp()}.csv`);
+ A.dkTabel={id:a.id,n:objs.length,shown:shown.length,sumV:sumC('_v'),sumIn:sumC('_in')};A.u.markSel()}
+// ---- sorotan peta dari grafik/tabel kegiatan ----
+function hlRows(key,label,a,rows){const d=DK[a.id];const feats=d.kind==='poly'?rows.map(r=>r.ft):rows.slice(0,3000).map(r=>{const e=0.00003;return{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[r.lon-e,r.lat-e],[r.lon+e,r.lat-e],[r.lon+e,r.lat+e],[r.lon-e,r.lat+e],[r.lon-e,r.lat-e]]]}}});A.setHL(key,label,feats)}
+A.hlExt=key=>{
+ if(key.startsWith('gd:')){const[,id,mode,k]=key.split(':');const a=ACT[id];if(!DK[id]||!dkReady(a))return true;
+  const rows=dkRows(a).filter(r=>r.t&&(mode==='week'?wkStart(r.t):r.t)===k&&(id!=='planting'||r.c==='Planting'));hlRows(key,`${a.name} ${mode==='week'?'minggu mulai ':''}${ymdF(k)}`,a,rows);return true}
+ if(key.startsWith('gf:')){const[,id,j]=key.split(':');const a=ACT[id];if(!DK[id]||!dkReady(a))return true;const r=dkRows(a)[+j];if(!r)return true;
+  if(DK[id].kind==='pts'){A.clearHL();A.hl={key,label:a.name,n:1};A.u.markSel();Atlas.map.setView([r.lat,r.lon],19,{animate:false});setTimeout(()=>Atlas.showAttr([r.lat,r.lon],[{id:DK[id].lyr,hit:[{p:r.p}]}]),150)}
+  else hlRows(key,`${a.name} #${r.p.OBJECTID}`,a,[r]);return true}
+ return false};
+// ---- pasang ke tab panel bawah ----
+const dkIsLC=()=>K.dk==='lc';
+A.TABS.tren=()=>{fillDk();dkIsLC()?A.LC.tren():genTren(ACT[K.dk])};
+A.TABS.blok=()=>{fillDk();dkIsLC()?A.LC.blok():genBlok(ACT[K.dk])};
+A.TABS.prod=()=>{fillDk();dkIsLC()?A.LC.prod():genProd(ACT[K.dk])};
+A.TABS.tabel=()=>{fillDk();dkIsLC()?A.LC.tabel():genTabel(ACT[K.dk])};
+A.TABS.pb=()=>{fillDk();renderPB()};
+// ---- satu tombol Reset untuk semua filter (menu kiri) ----
+window.resetAllFilters=function(){Object.keys(K.gflt).forEach(id=>{const f=K.gflt[id];f.blok=f.peng=f.op=''});K.excl.clear();
+ if(window.resetLcFilters)window.resetLcFilters();if(window.DateRange)DateRange.clearRange();
+ restoreAllLayers();if(K.sel&&ACT[K.sel]){const a=ACT[K.sel];applyMapFlt(a);lyBox(a);genStats(a)}
+ if(Atlas.st.titik_tanam_realisasi&&Atlas.st.titik_tanam_realisasi.pts)Atlas.setPointFilter('titik_tanam_realisasi',tanamFlt);
+ syncEyes();A.renderTab();if(window.UiState&&UiState.saveNow)UiState.saveNow()};
+// ---- v9b: "Semua kegiatan per blok" — semua 45 blok; LC & Rumpukan = Σ Luas (semua kelas), proporsional per poligon (aturan kartu) ----
+const PBA={cache:null,busy:false};
+function pbaCompute(){const G=A.geo,res={};
+ for(const id of ['lc','rumpukan']){
+  const rows=id==='lc'?(A.lcs||[]).map(l=>({ft:l.f,v:+l.f.properties.Luas||0})):(Atlas.st.rumpukan&&Atlas.st.rumpukan.data?Atlas.st.rumpukan.data.features.map(ft=>({ft,v:+ft.properties.Luas||0})):null);
+  if(!rows){res[id]=null;continue}
+  const acc={},accIn={},o={full:0,in:0};let tot=0,din=0,nd=0;
+  rows.forEach(r=>{const M=G.toMulti(r.ft.geometry),ar=G.areaM2(M);if(!(ar>0))return;tot+=r.v;
+   const I=G.clipX('intersection',M,A.batasM);const inBK=I?Math.min(1,G.areaM2(I)/ar):0;if(!I)nd++;din+=r.v*inBK;
+   let s=0,si=0;const bb=G.bboxM(M);
+   A.blocks.forEach(b=>{if(!G.bbHit(bb,b.bb))return;
+    const X=G.clipX('intersection',M,b.M);if(X){const x=G.areaM2(X)/ar;if(x>1e-7){acc[b.i]=(acc[b.i]||0)+r.v*x;s+=x}}
+    if(I){const Y=G.clipX('intersection',I,b.M);if(Y){const y=G.areaM2(Y)/ar;if(y>1e-7){accIn[b.i]=(accIn[b.i]||0)+r.v*y;si+=y}}}});
+   o.full+=r.v*Math.max(0,1-s);o.in+=r.v*Math.max(0,inBK-si)});
+  res[id]={acc,accIn,out:o.full,outIn:o.in,tot,din,nd,n:rows.length}}
+ return res}
+function pbaEnsure(){const needR=!(Atlas.st.rumpukan&&Atlas.st.rumpukan.data);
+ if(!needR){if(!PBA.cache)PBA.cache=pbaCompute();return true}
+ if(!PBA.busy){PBA.busy=true;Atlas.ensure('rumpukan').then(()=>{PBA.busy=false;PBA.cache=pbaCompute();if(A.tab==='pb')renderPB()}).catch(()=>{PBA.busy=false})}
+ return false}
+
+function ketAll(){const F=K.F;return `<details class="ket"><summary>Keterangan angka</summary><p><b>Minggu ini</b> = Senin–Minggu minggu berjalan (zona Asia/Jakarta), dari kolom Tanggal, bukan field Code. Data terbaru ${K.P?ymdF(K.P.meta.tanggal_data):'–'}.</p><p><b>% Batas Kebun</b> = bagian di dalam Batas Kebun ÷ ${ha2(BKP())} ha (dalam/luar dibagi proporsional per poligon). LC dan Rumpukan tidak dijumlah.</p><p>Drain: Rencana Perimeter Drain berisi 2 poligon identik (OBJECTID 2 &amp; 336), dihitung sekali. STO – Stake Out Surveyor = jumlah titik saja. Titik tanam = titik unik (dedup 3 m); Plan = acuan, bukan target.</p></details>`}
+
+function pbxH(v){return v==null?'<span class="dash" title="Memuat data…">…</span>':ha2(v)}
+function pbxReady(){return !!(PBA.cache&&PBA.cache.lc&&PBA.cache.rumpukan)}
+function pbExtra(){if(!pbxReady())return '<div class="g-note" id="pbLoad">Memuat data Rumpukan…</div>';
+ const C=PBA.cache,F=K.F,rows=pbRows(),S=k=>rows.reduce((t,r)=>t+(r[k]||0),0);
+ const line=(lab,c,f)=>{const blk=S(c==='lc'?'lc_all':'rp_all'),blkIn=S(c==='lc'?'lc_batas':'rumpukan_batas');
+  return `<tr><td>${lab}</td><td class="n"><b>${ha2(blk)}</b></td><td class="n">${ha2(C[c].out)}</td><td class="n"><b>${ha2(blk+C[c].out)}</b></td><td class="n">${ha2(f.real)}</td><td class="n">${ha2(blkIn)}</td><td class="n">${ha2(C[c].outIn)}</td><td class="n"><b>${ha2(blkIn+C[c].outIn)}</b></td><td class="n">${ha2(f.dalam)}</td><td class="n"><b>${nf((blkIn+C[c].outIn)/BKP()*100,1)}%</b></td><td class="n">${nf(f.pct,1)}%</td></tr>`};
+ return `<div class="card" style="margin-top:10px"><div class="card-h"><h4>Rekonsiliasi dengan kartu kegiatan</h4></div><div class="tscroll"><table class="dt" id="pbRec"><thead><tr><th rowspan="2">Kegiatan</th><th class="n" colspan="4">Total Σ Luas (ha)</th><th class="n" colspan="4">Di dalam Batas Kebun (ha)</th><th class="n" colspan="2">% Batas Kebun</th></tr><tr><th class="n">Jumlah semua blok</th><th class="n">Di luar semua blok</th><th class="n">Total tab ini</th><th class="n">Kartu</th><th class="n">Jumlah semua blok</th><th class="n">Di luar semua blok</th><th class="n">Total tab ini</th><th class="n">Kartu</th><th class="n">Tab ini</th><th class="n">Kartu</th></tr></thead><tbody>${line('Land Clearing','lc',F.lc)}${line('Rumpukan (semua kelas)','rumpukan',F.rumpukan)}</tbody></table></div></div>`}
+function ketPB(){const F=K.F;return `<details class="ket"><summary>Keterangan angka</summary>
+<p><b>Semua 45 blok</b> ditampilkan, termasuk blok tanpa kegiatan, sehingga baris Total mencakup seluruh data.</p>
+<p><b>LC (ha)</b> dan <b>Rumpukan (ha)</b> = Σ kolom Luas semua poligon (Rumpukan: semua kelas — Rumpukan, Maintenance Rumpukan, Timbun Rumpukan), termasuk bagian di luar Batas Kebun. Setiap poligon dibagi ke blok menurut proporsi geometrinya (UTM 48S), sehingga Total = angka besar kartu (LC 234,87 ha, Rumpukan 199,30 ha).</p>
+<p><b>LC di dalam BK</b> dan <b>Rumpukan di dalam BK</b> = bagian Σ Luas yang berada di dalam Batas Kebun, dibagi dengan cara yang sama. Total = “Di dalam Batas Kebun” pada kartu (LC 233,73 ha, Rumpukan 198,83 ha).</p>
+<p><b>% per blok</b> = luas di dalam BK pada blok itu ÷ luas blok di dalam Batas Kebun. “—” bila blok tidak punya Batas Kebun (bukan 0%). Untuk Rumpukan, % bisa lebih dari 100% bila kelas saling tumpang tindih.</p>
+<p><b>% pada baris Total</b> = total di dalam BK ÷ ${ha2(BKP())} ha (luas Batas Kebun) = % pada kartu: LC 81,0%, Rumpukan 68,9%. Bagian kecil di luar semua blok (Rumpukan 0,02 ha) ikut dihitung pada baris Total; rinciannya di tabel “Rekonsiliasi dengan kartu kegiatan”.</p>
+<p><b>Sebelumnya</b> tab ini memakai luas gabungan (union) di dalam Batas Kebun (LC 233,72 ha; Rumpukan hanya kelas Rumpukan 183,63 ha) dan hanya blok berkegiatan (32 blok), sehingga % Total LC 86,1% dan % Rumpukan 67,6%. Sekarang memakai basis kartu (Σ Luas proporsional) dan semua 45 blok.</p>
+<p><b>Kolom lain (belum disamakan dengan kartu):</b> Jalan/Drain di tab ini = luas gabungan (union) poligon ∩ blok: realisasi Jalan 7,10 ha (kartu 7,11) dan Drain 5,48 ha (kartu 6,56; kartu Drain memakai Σ Luas atribut, bukan luas gabungan). Titik tanam per blok: Planting 12.322 (kartu 12.326 titik unik) dan Titik plan 21.524 (kartu 21.595) — selisihnya titik di luar semua blok. STO 4.592 sama dengan kartu.</p>
+<p><b>Minggu ini</b> = Senin–Minggu minggu berjalan (zona Asia/Jakarta), dari kolom Tanggal, bukan field Code. Data terbaru ${K.P?ymdF(K.P.meta.tanggal_data):'–'}.</p>
+<p>Drain: Rencana Perimeter Drain berisi 2 poligon identik (OBJECTID 2 &amp; 336), dihitung sekali. STO – Stake Out Surveyor = jumlah titik saja. Titik tanam = titik unik (dedup 3 m); Plan = acuan, bukan target. LC dan Rumpukan tidak dijumlah.</p>
+<p>Tabel ini memakai seluruh data (tidak mengikuti filter); rincian per kegiatan yang mengikuti filter ada di tab “Per blok”.</p></details>`}
 boot();
 })();

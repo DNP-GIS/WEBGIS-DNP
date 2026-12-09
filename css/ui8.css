@@ -324,3 +324,71 @@ body.ui8 #actList .act-row .act-h{height:auto;min-height:32px;column-gap:6px}
 body.ui8 #actList .act-row .act-h b{white-space:normal;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
 @media (max-width:760px){body.ui8 #actList .act-row .act-h{grid-template-columns:8px minmax(0,1fr) auto 40px 30px 8px;min-height:36px}
  body.ui8 #actList .act-row .act-v .v{font-size:14px}body.ui8 #actList .act-row .act-v small{font-size:10px}body.ui8 #actList .act-row .pct{font-size:11.5px}}
+
+/* ===== v9 preview: teks lebih besar, satu pemilih tanggal, dock per kegiatan ===== */
+body.ui8 #dock .tab{font-size:14px;padding:7px 14px}
+body.ui8 #dock .dk-act{display:flex;align-items:center;gap:8px;margin:4px 10px 4px 6px;font:700 13px 'Plus Jakarta Sans',sans-serif;color:var(--tx2,#555);white-space:nowrap}
+body.ui8 #dock .dk-act select{font:700 14px 'Plus Jakarta Sans',sans-serif;min-height:34px;padding:4px 10px;border-radius:10px;border:1px solid var(--line,#c9d4cf);background:#fff;color:#14332c;max-width:240px}
+body.ui8 #dock .dock-bar{flex-wrap:wrap;row-gap:2px}
+body.ui8 #dock table.dt{font-size:13.5px}
+body.ui8 #dock table.dt th{font-size:12.5px}
+body.ui8 #dock .ck-v{font-size:20px}
+body.ui8 #dock .ck-l{font-size:11.5px}
+body.ui8 #dock .ck-s{font-size:12px}
+body.ui8 #dock .card-h h4{font-size:14.5px}
+body.ui8 #dock .svgbox .ax{font-size:11.5px}
+body.ui8 #dock .svgbox .vl{font-size:11.5px;font-weight:700}
+body.ui8 #dock .foot.one{position:static;white-space:normal;padding:6px 10px 2px;font-size:12px;line-height:1.35}
+body.ui8 #dock .ket{margin:10px 4px 4px;padding:8px 12px;border:1px solid var(--line,#d6e0db);border-radius:12px;background:rgba(255,255,255,.75);font-size:13px;line-height:1.45}
+body.ui8 #dock .ket summary{cursor:pointer;font-weight:800}
+body.ui8 #dock .ket p{margin:6px 0}
+body.ui8 #dock .g-note{padding:8px 12px;margin:6px 8px;border-radius:10px;background:#fff8e1;border:1px solid #f0d98a;font-size:13px;line-height:1.4}
+body.ui8 #dock .g-more{margin:8px auto;display:block;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line,#c9d4cf);background:#fff;font-weight:700;cursor:pointer}
+body.ui8 #p-prod .three-col{height:auto}
+/* tanggal: preset hanya di dalam dropdown */
+.dr-host-top .dr-pop .dr-presets{display:flex!important;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.dr-host-top .dr-pop .dr-pre{display:inline-flex!important;align-items:center;min-height:34px;height:auto;padding:4px 12px;border-radius:999px;background:#f3f7f5;border:1px solid var(--line,#c9d4cf);color:#14332c;font-size:13px}
+.dr-host-top .dr-pop .dr-pre:hover{background:#e6efeb;color:#14332c}
+.dr-host-top .dr-pop .dr-pre.is-on{background:var(--g8,#0f6b56);color:#fff;border-color:var(--g8,#0f6b56)}
+.dr-host-top .dr-pop{width:360px}
+/* panel kiri: teks lebih jelas */
+body.ui8 #actList .act-row .act-n,body.ui8 #actList .act-row .act-name{font-size:14px}
+body.ui8 #actList .act-row .act-v .v{font-size:17px}
+body.ui8 #panel .ly-hint{font-size:12.5px;line-height:1.4}
+body.ui8 #panel select{font-size:14px}
+body.ui8 .tb-upd span{font-size:12px;color:var(--tx2)}
+@media (max-width:760px){
+ body.ui8 #dock .dk-act{margin:4px 6px;width:100%}
+ body.ui8 #dock .dk-act select{flex:1;max-width:none}
+ body.ui8 #dock .dock-bar{overflow-x:auto}
+ body.ui8 #dock .tab{font-size:13px;padding:6px 11px}
+ body.ui8 #actList .act-row .act-v .v{font-size:15.5px}
+ .dr-host-top .dr-pop .dr-pre{flex:1 1 calc(50% - 6px)}
+ .dr-host-top .dr-pop{width:auto}
+}
+body.ui8 #dock .dk-act span{color:#33463f}
+body.ui8 #p-tren>.two-col{min-height:250px}
+body.ui8 #p-tren .chart-card .svgbox{min-height:190px}
+@media (max-width:760px){body.ui8 #p-tren>.two-col{min-height:0}}
+body.ui8 #actHero .hero-s2,body.ui8 #actHero .rp-kelas{font-size:12.5px;line-height:1.4}
+body.ui8 #actHero .info-pairs .ip span{font-size:12px}
+body.ui8 #actHero .info-pairs .ip b{font-size:15px}
+@media (max-width:760px){
+ body.ui8 #p-tren>*{flex-shrink:0}
+ body.ui8 #p-tren>.two-col{flex:none;height:auto}
+ body.ui8 #p-tren .chart-card{height:auto;min-height:0}
+ body.ui8 #p-tren .chart-card .svgbox{height:230px;min-height:230px;flex:none}
+}
+@media (max-width:760px){
+ body.ui8 #dock .dock-bar{flex-wrap:nowrap;overflow-x:auto;height:auto;min-height:46px;align-items:center}
+ body.ui8 #dock .dk-act{width:auto;flex:none;margin:4px 4px 4px 2px}
+ body.ui8 #dock .dk-act span{display:none}
+ body.ui8 #dock .dk-act select{max-width:160px;flex:none}
+}
+@media (max-width:760px){
+ .dr-host-top .dr-pop{position:absolute!important;top:calc(100% + 10px)!important;bottom:auto!important;right:0!important;left:auto!important;width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;max-height:calc(100vh - 150px)!important;overflow:auto}
+}
+/* Reset: di desktop lewat tombol rail kiri; di HP (tanpa rail) tombol di panel */
+body.ui8 .m-only{display:none!important}
+@media (max-width:760px){body.ui8 .m-only{display:inline-flex!important;align-items:center;justify-content:center;margin-top:8px;min-height:40px}body.ui8 .d-only{display:none}}
+@media (min-width:761px){body.ui8 #p-tren>.two-col{grid-template-columns:1.35fr 1fr}}

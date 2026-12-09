@@ -8,8 +8,8 @@ const $=id=>document.getElementById(id);
 const mq=window.matchMedia('(max-width:760px)');
 const mobile=()=>mq.matches;
 const B=document.body,root=document.documentElement;
-const S={panel:false,legend:false,kpi:false,bm:false,dock:false,dockMax:false,fullmap:false,cari:false,dockH:320};
-const LEFT=['panel','bm'],RIGHT=['legend','kpi'],SHEETS=['panel','bm','legend','dock'];
+const S={panel:false,legend:false,bm:false,dock:false,dockMax:false,fullmap:false,cari:false,dockH:Math.round(Math.min(420,Math.max(300,(window.innerHeight||900)*0.42)))};
+const LEFT=['panel','bm'],RIGHT=['legend'],SHEETS=['panel','bm','legend','dock'];
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');if(s&&typeof s.dockH==='number')S.dockH=s.dockH;}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,dockH:S.dockH,cari:S.cari}))}catch(e){}}
 function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
@@ -30,7 +30,7 @@ function open(name,opts){
 }
 function close(name){if(name in S){S[name]=false;if(name==='dock')S.dockMax=false;apply()}}
 function toggle(name){S[name]?close(name):open(name)}
-function closeAll(){['panel','legend','kpi','bm','dock'].forEach(k=>S[k]=false);S.dockMax=false;apply()}
+function closeAll(){['panel','legend','bm','dock'].forEach(k=>S[k]=false);S.dockMax=false;apply()}
 
 function measure(){
  const kw=$('kpiWrap');
@@ -42,7 +42,7 @@ function measure(){
 function apply(){
  applying=true;
  const c=(k,v)=>B.classList.toggle(k,!!v);
- c('ui-panel',S.panel);c('ui-legend',S.legend);c('ui-kpi',S.kpi);c('ui-bm',S.bm);
+ c('ui-panel',S.panel);c('ui-legend',S.legend);c('ui-bm',S.bm);
  c('dock-open',S.dock);c('dock-max',S.dock&&S.dockMax);c('fullmap',S.fullmap);
  c('ui-sheet',mobile()&&(S.panel||S.legend||S.bm||S.dock));
  const p=$('panel');if(p)p.classList.toggle('open',!!S.panel);
@@ -118,6 +118,7 @@ function focusFilter(){
  setTimeout(()=>{const t=[$('gDateHost'),$('fDateHost')].find(visible);if(t){const sec=t.closest('.filters,.g-flt,section,div')||t;sec.scrollIntoView({block:'start',behavior:'smooth'})}},120);
 }
 function resetAll(){
+ if(window.resetAllFilters){window.resetAllFilters();return}
  const b=[$('gReset'),$('reset')].find(visible);
  if(b){b.click();return}
  if(window.DateRange)DateRange.clearRange();

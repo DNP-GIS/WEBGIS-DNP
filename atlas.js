@@ -357,7 +357,7 @@ A.setPointFilter=(id,fn)=>{const s=A.st[id],L=LAY[id];s.flt=fn;if(s.pts){assignC
 const HIDE_F=new Set(['lp','style_key']);
 const empty=v=>v==null||(typeof v==='string'&&v.trim()==='')||(typeof v==='number'&&!isFinite(v));
 const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-const dFmt=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?`${+m[3]} ${BLN[m[2]-1]} ${m[1]}`:String(s)};
+const dFmt=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?`${m[3]}/${m[2]}/${m[1]}`:String(s)};
 const trimN=(v,d)=>nf(v,d).replace(/(,\d*?)0+$/,'$1').replace(/,$/,'');
 const fmtAreaHa=v=>nf(v,2)+' ha';
 /* Area source for the popup badge + official table row (Finding D).
