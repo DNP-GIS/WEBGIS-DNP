@@ -18,7 +18,7 @@ const PRESETS=[
 ];
 const hosts=[];
 const listeners=[];
-const state={from:'',to:'',preset:'semua',pick:null,viewY:null,viewM:null,open:false};
+const state={from:'',to:'',preset:'semua',pick:null,viewY:null,viewM:null,open:false,openBox:null};
 let nowOverride=null;
 
 function now(){return nowOverride!=null?+nowOverride:Date.now()}
@@ -120,7 +120,7 @@ function clearRange(){return setRange({from:'',to:''},{preset:'semua',force:true
 function applyPreset(id){
   const r=presetRange(id);
   if(!r)return {ok:false,error:'preset tidak dikenal'};
-  state.pick=null;state.open=false;
+  state.pick=null;state.open=false;state.openBox=null;
   return setRange(r,{preset:id,force:true});
 }
 function onChange(fn){if(typeof fn==='function')listeners.push(fn);return ()=>{const i=listeners.indexOf(fn);if(i>=0)listeners.splice(i,1)}}
@@ -159,7 +159,8 @@ function updateLabels(box){
   const lab=box.querySelector('.dr-label');
   if(lab)lab.textContent=fmtRange(state.from,state.to);
   const btn=box.querySelector('.dr-btn');
-  if(btn)btn.setAttribute('aria-expanded',state.open?'true':'false');
+  const show=state.open&&(!state.openBox||state.openBox===box);
+  if(btn)btn.setAttribute('aria-expanded',show?'true':'false');
   box.querySelectorAll('[data-preset]').forEach(b=>{
     b.classList.toggle('is-on',b.getAttribute('data-preset')===(state.from?state.preset:'semua'));
   });
@@ -170,8 +171,8 @@ function updateLabels(box){
       :'Tanpa rentang: semua fitur arsir (gaya Code 0)';
   }
   const pop=box.querySelector('.dr-pop');
-  if(pop){pop.hidden=!state.open;box.classList.toggle('is-open',state.open)}
-  if(state.open)renderGrid(box);
+  if(pop){pop.hidden=!show;box.classList.toggle('is-open',show)}
+  if(show)renderGrid(box);
 }
 function paintAll(){hosts.forEach(h=>{if(h.isConnected)updateLabels(h)})}
 
@@ -188,7 +189,7 @@ function onDay(s){
     return {ok:true,picking:true,from:s,to:''};
   }
   const a=state.pick,b=s;
-  state.pick=null;state.open=false;
+  state.pick=null;state.open=false;state.openBox=null;
   return setRange({from:a,to:b},{preset:'kustom',force:true});
 }
 function placePop(box){
@@ -261,7 +262,8 @@ function mount(host,opts){
   });
   btn.addEventListener('click',e=>{
     e.preventDefault();
-    state.open=!state.open;
+    const was=state.open&&state.openBox===box;
+    state.open=!was;state.openBox=state.open?box:null;
     if(state.open){if(!state.viewY){const t=split(state.from||todayYMD());state.viewY=t.y;state.viewM=t.m}}
     paintAll();
     if(state.open)placePop(box);
@@ -276,7 +278,7 @@ function mount(host,opts){
   return {el:box,destroy(){const i=hosts.indexOf(host);if(i>=0)hosts.splice(i,1);host.textContent=''}};
 }
 
-function close(){if(!state.open)return;state.open=false;paintAll()}
+function close(){if(!state.open)return;state.open=false;state.openBox=null;paintAll()}
 if(typeof document!=='undefined'){
   document.addEventListener('pointerdown',e=>{
     if(!state.open)return;
@@ -291,7 +293,7 @@ const api={
   now,setNow,todayYMD,addDays,weekdayMon0,daysInMonth,validYMD,validateYMD:validYMD,
   weekBounds,monthBoundsFrom,lastMonthBounds,presetRange,fmtRange,normalizeRange,
   getRange,setRange,clearRange,applyPreset,onChange,mount,close,openCalendar(){
-    state.open=true;if(!state.viewY){const t=split(state.from||todayYMD());state.viewY=t.y;state.viewM=t.m}
+    state.open=true;state.openBox=null;if(!state.viewY){const t=split(state.from||todayYMD());state.viewY=t.y;state.viewM=t.m}
     paintAll();
   },
   applySym,onDay,shiftMonth,

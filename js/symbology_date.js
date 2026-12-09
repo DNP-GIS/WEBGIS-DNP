@@ -44,6 +44,14 @@ const JENIS=[
  {key:'collection_drain',label:'Collection Drain',layers:['drain_realisasi'],match:['collection drain'],color:'#FF69B4'},
  {key:'canal',label:'Canal',layers:['drain_realisasi'],match:['canal'],color:'#7DF9E8'},
  {key:'cuci_parit',label:'Cuci Parit',layers:['drain_realisasi'],match:['cuci parit'],color:'#33CC33'},
+ // v8b (LPKX 9 Des 2026): tipe drain baru. Warna dari 01 PROGRESS.lyrx; Drain Bottom A/B tidak ada kelasnya di lyrx -> warna usulan (bisa diganti lewat configure({colors})).
+ {key:'drain_bottom_a',label:'Drain Bottom A',layers:['drain_realisasi'],match:['drain bottom a'],color:'#7B3FE4'},
+ {key:'drain_bottom_b',label:'Drain Bottom B',layers:['drain_realisasi'],match:['drain bottom b'],color:'#B28DFF'},
+ {key:'drain_tanggul',label:'Drain Tanggul',layers:['drain_realisasi'],match:['drain tanggul'],color:'#6D4C41'},
+ {key:'tanggul',label:'Tanggul',layers:['drain_realisasi'],match:['tanggul'],color:'#C29A5B'},
+ {key:'tanggul_top',label:'Tanggul Top',layers:['drain_realisasi'],match:['tanggul top'],color:'#FFC94D'},
+ {key:'levelling_drain',label:'Levelling Drain',layers:['drain_realisasi'],match:['levelling drain','leveling drain'],color:'#7A8EF5'},
+ {key:'reaktivasi_sungai',label:'Reaktivasi Sungai',layers:['drain_realisasi'],match:['reaktivasi sungai'],color:'#00AEEF'},
  // Jalan: warna TIDAK ditetapkan Dwi -> asumsi (dapat diganti lewat configure({colors}))
  {key:'main_road',label:'Main Road',layers:['jalan_realisasi'],match:['main road'],color:'#40C4FF'},
  {key:'collection_road',label:'Collection Road',layers:['jalan_realisasi'],match:['collection road'],color:'#C6FF00'},

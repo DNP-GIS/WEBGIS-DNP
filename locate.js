@@ -107,7 +107,7 @@ function onFix(pos){
  S.hasFix=true;S.last={lat:c.latitude,lng:c.longitude,acc,speed:(c.speed!=null&&isFinite(c.speed))?c.speed:null,ts:pos.timestamp||Date.now()};
  const hv=(c.heading!=null&&isFinite(c.heading))?c.heading:null;S.gps={h:hv,moving:S.last.speed!=null&&S.last.speed>=MOVING_MS};
  ensureLayers();S.marker.setLatLng(ll);S.circle.setLatLng(ll).setRadius(acc);
- if(first){try{map.invalidateSize({pan:false})}catch(e){}$('locPanel').hidden=false;if((mobile()||map.getSize().y<560)&&S.collapsed===null)S.collapsed=true;applyCollapse();
+ if(first){try{map.invalidateSize({pan:false})}catch(e){}$('locPanel').hidden=false;if(S.collapsed===null)S.collapsed=true;/* v8: panel info default ringkas (peta penuh layar) */applyCollapse();
   if(S.follow){setState('follow');const b=ll.toBounds(Math.max(acc*2.4,60));{const z=Math.min(map.getBoundsZoom(b,false,L.point(40,40)),17);map.flyTo(tgt(ll,z),z,{duration:.8})}}
   else setState('free')}
  else if(S.follow)panFollow(ll);

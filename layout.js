@@ -1,177 +1,182 @@
-// Tata letak v5: sidebar & panel bawah bisa di-resize, di-collapse, maximize, mode peta penuh.
-// Ukuran diingat di localStorage (kunci dnp_v5_layout). Tidak menyimpan kredensial.
+// Tata letak v8 "Glass" (preview redesign): peta penuh layar, rail ikon, panel kaca yang bisa dilipat.
+// Semua panel DEFAULT tertutup. Hanya tinggi panel analitik & status "Cari kode" yang diingat (kunci dnp_v8_ui).
+// Tidak menyimpan kredensial. API window.Layout tetap kompatibel (dipakai kegiatan.js).
 (function(){
 'use strict';
-const KEY='dnp_v5_layout';
+const KEY='dnp_v8_ui';
 const $=id=>document.getElementById(id);
-const mobile=()=>window.matchMedia('(max-width:760px)').matches;
-const root=document.documentElement;
-const LS={side:392,dock:300,collapsed:false,dockOpen:true,dockMax:false,fullmap:false,cari:true};
-
-function load(){
- try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(LS,s)}catch(e){}
-}
-function save(){
- try{localStorage.setItem(KEY,JSON.stringify({side:LS.side,dock:LS.dock,collapsed:LS.collapsed,dockOpen:LS.dockOpen,dockMax:LS.dockMax,fullmap:LS.fullmap,cari:LS.cari}))}catch(e){}
-}
-function cssNum(v){root.style.setProperty(v[0],v[1])}
+const mq=window.matchMedia('(max-width:760px)');
+const mobile=()=>mq.matches;
+const B=document.body,root=document.documentElement;
+const S={panel:false,legend:false,kpi:false,bm:false,dock:false,dockMax:false,fullmap:false,cari:false,dockH:320};
+const LEFT=['panel','bm'],RIGHT=['legend','kpi'],SHEETS=['panel','bm','legend','dock'];
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');if(s&&typeof s.dockH==='number')S.dockH=s.dockH;}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,dockH:S.dockH,cari:S.cari}))}catch(e){}}
 function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
-function mapResize(){
- try{
-  if(window.Atlas&&Atlas.map){Atlas.map.invalidateSize({pan:false});if(Atlas.fitLegend)Atlas.fitLegend()}
-  else if(typeof L!=='undefined'){const el=$('map');if(el&&el._leaflet_id){/* leaflet map via app */}}
- }catch(e){}
- window.dispatchEvent(new Event('resize'));
-}
+let applying=false;
 
-function apply(opts){
- if(opts&&opts.skipSave){/* */ }
- const m=mobile();
- if(!m){
-  root.style.setProperty('--side',LS.side+'px');
-  root.style.setProperty('--dockh',LS.dock+'px');
-  root.style.setProperty('--map-left',(LS.collapsed||LS.fullmap)?'0px':LS.side+'px');
- }else{
-  root.style.setProperty('--side','0px');
-  root.style.setProperty('--map-left','0px');
+function open(name,opts){
+ opts=opts||{};
+ if(!(name in S))return;
+ if(!opts.keep){
+  if(mobile()){SHEETS.forEach(k=>{if(k!==name)S[k]=false})}
+  else if(LEFT.includes(name))LEFT.forEach(k=>{if(k!==name)S[k]=false});
+  else if(RIGHT.includes(name))RIGHT.forEach(k=>{if(k!==name)S[k]=false});
  }
- document.body.classList.toggle('collapsed',!m&&(LS.collapsed||LS.fullmap));
- document.body.classList.toggle('fullmap',!!LS.fullmap);
- document.body.classList.toggle('dock-max',!!LS.dockMax&&!LS.fullmap);
- const dockOpen=LS.fullmap?false:(LS.dockMax||LS.dockOpen);
- document.body.classList.toggle('dock-open',dockOpen);
- const tg=$('toggle');if(tg)tg.setAttribute('aria-expanded',m?String($('panel').classList.contains('open')):String(!(LS.collapsed||LS.fullmap)));
- const fm=$('fullMapBtn');if(fm){fm.setAttribute('aria-pressed',String(!!LS.fullmap));fm.title=LS.fullmap?'Kembali ke tampilan panel':'Sembunyikan panel, fokus ke peta'}
- const dm=$('dockMax');if(dm)dm.setAttribute('aria-pressed',String(!!LS.dockMax&&!LS.fullmap));
- const dt=$('dockToggle');if(dt)dt.setAttribute('aria-expanded',String(dockOpen));
- const cari=$('secCari');if(cari)cari.open=LS.cari!==false;
- const hide=m||LS.collapsed||LS.fullmap;
- ['map','strip','dock'].forEach(id=>{const el=$(id);if(!el)return;
-  if(hide)el.style.setProperty('left','0px','important');else el.style.removeProperty('left');
-  if(id==='map'){if(LS.fullmap){el.style.setProperty('top','var(--hdr)','important');el.style.setProperty('bottom','var(--ftr)','important')}else{el.style.removeProperty('top');el.style.removeProperty('bottom')}}});
- syncBackdrop();
- setTimeout(mapResize,80);
-}
-
-function setCollapsed(v){
- if(mobile()){setSheet(v===false?true: !v);return}
- LS.collapsed=!!v;if(v)LS.fullmap=false;apply();save();
-}
-function setSheet(open){
- const p=$('panel');if(!p)return;
- p.classList.toggle('open',!!open);
- const tg=$('toggle');if(tg)tg.setAttribute('aria-expanded',String(!!open));
- syncBackdrop();
-}
-function syncBackdrop(){
- const b=$('panelBackdrop');if(!b)return;
- const show=mobile()&&$('panel').classList.contains('open')&&!LS.fullmap;
- b.classList.toggle('show',show);b.hidden=!show;
-}
-function setDockOpen(v){
- LS.dockOpen=!!v;if(v){LS.fullmap=false}else{LS.dockMax=false}
- apply();save();
-}
-function setDockMax(v){
- LS.dockMax=!!v;if(v){LS.dockOpen=true;LS.fullmap=false}apply();save();
-}
-function setFullMap(v){
- LS.fullmap=!!v;
- if(v){if(mobile())$('panel').classList.remove('open')}
- else if(mobile()){/* keep sheet closed */}
- apply();save();
-}
-function setSide(px){LS.side=clamp(Math.round(px),280,560);apply();save()}
-function setDockH(px){
- const max=Math.max(180,window.innerHeight-120);
- LS.dock=clamp(Math.round(px),160,max);LS.dockOpen=true;LS.dockMax=false;LS.fullmap=false;apply();save();
-}
-
-function drag(el,axis){
- if(!el)return;
- el.addEventListener('pointerdown',e=>{
-  if(mobile()&&axis==='x')return;
-  if(LS.fullmap)return;
-  e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(err){}
-  document.body.classList.add(axis==='x'?'resizing-x':'resizing-y');
-  el.classList.add('drag');
-  const start=axis==='x'?e.clientX:e.clientY;
-  const base=axis==='x'?LS.side: (LS.dockMax? (window.innerHeight-64-44-30): LS.dock);
-  const move=ev=>{
-   if(axis==='x'){setSide(base+(ev.clientX-start))}
-   else{setDockH(base-(ev.clientY-start))}
-  };
-  const up=()=>{document.body.classList.remove('resizing-x','resizing-y');el.classList.remove('drag');try{el.releasePointerCapture(e.pointerId)}catch(err){}el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);save();setTimeout(mapResize,40)};
-  el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
- });
-}
-
-function bind(){
- const tg=$('toggle');
- if(tg)tg.onclick=()=>{
-  if(LS.fullmap){setFullMap(false);if(mobile())setSheet(true);else{LS.collapsed=false;apply();save()}return}
-  if(mobile())setSheet(!$('panel').classList.contains('open'));
-  else setCollapsed(!LS.collapsed);
- };
- const pc=$('panelClose');if(pc)pc.onclick=()=>{if(mobile())setSheet(false);else setCollapsed(true)};
- const bd=$('panelBackdrop');if(bd)bd.onclick=()=>setSheet(false);
- const fm=$('fullMapBtn');if(fm)fm.onclick=()=>setFullMap(!LS.fullmap);
- const dm=$('dockMax');if(dm)dm.onclick=()=>{if(LS.fullmap)setFullMap(false);setDockMax(!LS.dockMax)};
- // dockToggle diikat analytics.js; bungkus setelah siap
- const hookDock=()=>{
-  const dt=$('dockToggle');if(!dt||dt.dataset.v5)return;
-  dt.dataset.v5='1';
-  dt.addEventListener('click',()=>{
-   // analytics sudah toggle dock-open; sinkronkan state kita
-   setTimeout(()=>{
-    const open=document.body.classList.contains('dock-open');
-    LS.dockOpen=open;if(!open)LS.dockMax=false;if(open)LS.fullmap=false;
-    apply();save();
-   },0);
-  },true);
- };
- hookDock();document.addEventListener('kegiatan:ready',hookDock);
- const cari=$('secCari');if(cari)cari.addEventListener('toggle',()=>{LS.cari=cari.open;save()});
- drag($('sideResize'),'x');
- drag($('dockResize'),'y');
- document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){
-   if(LS.fullmap){setFullMap(false);return}
-   if(mobile()&&$('panel').classList.contains('open'))setSheet(false);
-  }
- });
- window.addEventListener('resize',()=>{
-  if(!mobile()){root.style.setProperty('--side',(LS.collapsed||LS.fullmap)?getComputedStyle(root).getPropertyValue('--side'):LS.side+'px')}
-  syncBackdrop();
- });
-}
-
-load();
-// Terapkan setelah DOM siap (skrip ini dimuat setelah login, DOM sudah ada)
-bind();
-// Hormati preferensi tersimpan; jika pertama kali, biarkan analytics membuka dock di desktop
-if(localStorage.getItem(KEY)){
+ S[name]=true;S.fullmap=false;
+ if(name==='dock'&&!mobile())S.dockMax=!!S.dockMax;
  apply();
-}else{
- if(window.innerWidth<=1440)LS.side=360;
- LS.dockOpen=!mobile()&&window.innerHeight>=640;
- apply();save();
+ if(name==='bm'&&!opts.keep){const bb=document.querySelector('#bmCtl .bm-btn'),bp=$('bmPanel');if(bb&&bp&&bp.hidden)setTimeout(()=>bb.click(),30)}
+}
+function close(name){if(name in S){S[name]=false;if(name==='dock')S.dockMax=false;apply()}}
+function toggle(name){S[name]?close(name):open(name)}
+function closeAll(){['panel','legend','kpi','bm','dock'].forEach(k=>S[k]=false);S.dockMax=false;apply()}
+
+function measure(){
+ const kw=$('kpiWrap');
+ const h=(S.kpi&&kw&&!mobile())?Math.ceil(kw.getBoundingClientRect().height)+10:0;
+ root.style.setProperty('--kpiH',h+'px');
+ root.style.setProperty('--dockh',clamp(S.dockH,180,Math.max(200,innerHeight-140))+'px');
+ try{if(window.Atlas&&Atlas.fitLegend)Atlas.fitLegend()}catch(e){}
+}
+function apply(){
+ applying=true;
+ const c=(k,v)=>B.classList.toggle(k,!!v);
+ c('ui-panel',S.panel);c('ui-legend',S.legend);c('ui-kpi',S.kpi);c('ui-bm',S.bm);
+ c('dock-open',S.dock);c('dock-max',S.dock&&S.dockMax);c('fullmap',S.fullmap);
+ c('ui-sheet',mobile()&&(S.panel||S.legend||S.bm||S.dock));
+ const p=$('panel');if(p)p.classList.toggle('open',!!S.panel);
+ const pr=(id,v)=>{const e=$(id);if(e)e.setAttribute('aria-pressed',String(!!v))};
+ const tg=$('toggle');if(tg){tg.setAttribute('aria-expanded',String(!!S.panel));tg.classList.toggle('on',!!S.panel)}
+ [['railLegend','legend'],['railKpi','kpi'],['railDock','dock'],['railBm','bm']].forEach(([id,k])=>{pr(id,S[k]);const e=$(id);if(e)e.classList.toggle('on',!!S[k])});
+ pr('fullMapBtn',S.fullmap);
+ const km=$('kpiMini');if(km)km.setAttribute('aria-expanded',String(!!S.kpi));
+ const dt=$('dockToggle');if(dt)dt.setAttribute('aria-expanded',String(!!S.dock));
+ const dm=$('dockMax');if(dm)dm.setAttribute('aria-pressed',String(!!(S.dock&&S.dockMax)));
+ const cari=$('secCari');if(cari)cari.open=!!S.cari;
+ const bd=$('panelBackdrop');if(bd){const show=mobile()&&(S.panel||S.legend||S.bm||S.dock);bd.classList.toggle('show',show);bd.hidden=!show}
+ measure();
+ applying=false;
+ setTimeout(()=>{measure();try{if(window.Atlas&&Atlas.map)Atlas.map.invalidateSize({pan:false})}catch(e){}},60);
 }
 
-// Sinkronkan status dock bila analytics.js mengubah kelas (klik tab, toggle)
-if(window.MutationObserver){
- let lock=false;
- new MutationObserver(()=>{
-  if(lock)return;
-  const open=document.body.classList.contains('dock-open');
-  const full=document.body.classList.contains('fullmap');
-  const max=document.body.classList.contains('dock-max');
-  if(full)return;
-  if(LS.dockOpen!==open||LS.dockMax!==max){
-   LS.dockOpen=open;if(!open)LS.dockMax=false;else LS.dockMax=max;save();
-  }
- }).observe(document.body,{attributes:true,attributeFilter:['class']});
+// API lama (kegiatan.js, tes)
+function setCollapsed(v){v?close('panel'):open('panel')}
+function setSheet(v){v?open('panel'):close('panel')}
+function setDockOpen(v){v?open('dock'):close('dock')}
+function setDockMax(v){S.dockMax=!!v;if(v){S.dock=true;S.fullmap=false}apply()}
+function setFullMap(v){if(v){closeAll();S.fullmap=true;apply()}else{S.fullmap=false;apply()}}
+function setSide(){/* v8: lebar panel tetap */}
+function setDockH(px){S.dockH=clamp(Math.round(px),180,Math.max(200,innerHeight-140));S.dock=true;S.dockMax=false;apply();save()}
+
+// ---------- topbar: pilih kegiatan ----------
+function actName(c){const b=c.querySelector('.act-h b');return b?b.textContent.trim():c.dataset.act}
+function fillActs(){
+ const sel=$('topAct');if(!sel)return;
+ const cards=[...document.querySelectorAll('#actList .act[data-act]')];
+ if(!cards.length)return;
+ const sig=cards.map(c=>c.dataset.act).join(',');
+ if(sel.dataset.sig!==sig){
+  sel.dataset.sig=sig;
+  sel.innerHTML='<option value="">Semua kegiatan</option>'+cards.map(c=>`<option value="${c.dataset.act}">${actName(c).replace(/[<>&"]/g,'')}</option>`).join('');
+ }
+ const cur=document.querySelector('#actList .act.sel');
+ const v=cur?cur.dataset.act:'';
+ if(sel.value!==v)sel.value=v;
+}
+function bindTop(){
+ const sel=$('topAct');
+ if(sel)sel.addEventListener('change',()=>{
+  const v=sel.value;
+  if(!v){const back=$('actBack');if(back&&back.offsetParent!==null)back.click();else{const cur=document.querySelector('#actList .act.sel');if(cur)cur.click()}return}
+  const c=document.querySelector('#actList .act[data-act="'+v+'"]');
+  if(c&&!c.classList.contains('sel'))c.click();
+  open('panel');
+ });
+ const host=$('topDateHost');
+ if(host&&window.DateRange&&!host.dataset.mounted){host.dataset.mounted='1';DateRange.mount(host,{variant:'top'})}
+ const al=$('actList');
+ if(al&&window.MutationObserver)new MutationObserver(()=>{fillActs();syncMini()}).observe(al,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+ const st=$('strip');
+ if(st&&window.MutationObserver)new MutationObserver(()=>{syncMini();if(S.kpi)measure()}).observe(st,{childList:true,subtree:true,characterData:true});
+ fillActs();syncMini();
+}
+function syncMini(){
+ const it=document.querySelector('#strip .strip-item[data-act="lc"]');if(!it)return;
+ const v=it.querySelector('.val'),p=it.querySelector('.pct');
+ const kv=$('kmV'),kp=$('kmP');
+ if(kv&&v)kv.textContent=v.textContent.replace(/ha$/,' ha');
+ if(kp&&p)kp.textContent=p.textContent;
+ const lu=$('lastUpd'),ku=$('kpiUpd');if(lu&&ku&&ku.textContent!==lu.textContent)ku.textContent=lu.textContent;
 }
 
-window.Layout={setCollapsed,setDockOpen,setDockMax,setFullMap,setSide,setDockH,setSheet,apply,save,get state(){return Object.assign({},LS)}};
+// ---------- rail ----------
+function visible(el){return !!(el&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden')}
+function focusFilter(){
+ open('panel');
+ if(!document.querySelector('#actList .act.sel')){const c=document.querySelector('#actList .act[data-act="lc"]')||document.querySelector('#actList .act');if(c)c.click()}
+ setTimeout(()=>{const t=[$('gDateHost'),$('fDateHost')].find(visible);if(t){const sec=t.closest('.filters,.g-flt,section,div')||t;sec.scrollIntoView({block:'start',behavior:'smooth'})}},120);
+}
+function resetAll(){
+ const b=[$('gReset'),$('reset')].find(visible);
+ if(b){b.click();return}
+ if(window.DateRange)DateRange.clearRange();
+}
+function bind(){
+ const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
+ on('toggle',()=>toggle('panel'));
+ on('panelClose',()=>close('panel'));
+ on('railLegend',()=>toggle('legend'));
+ on('railFilter',focusFilter);
+ on('railKpi',()=>toggle('kpi'));
+ on('kpiMini',()=>toggle('kpi'));
+ on('kpiClose',()=>close('kpi'));
+ on('railDock',()=>toggle('dock'));
+ on('railBm',()=>toggle('bm'));
+ on('railReset',resetAll);
+ on('fullMapBtn',()=>setFullMap(!S.fullmap));
+ const bd=$('panelBackdrop');if(bd)bd.onclick=()=>{['panel','legend','bm','dock'].forEach(k=>S[k]=false);apply()};
+ const dm=$('dockMax');if(dm)dm.onclick=()=>setDockMax(!(S.dock&&S.dockMax));
+ const cari=$('secCari');if(cari)cari.addEventListener('toggle',()=>{if(applying)return;S.cari=cari.open;save()});
+ // tombol tutup di dalam legenda (judul) -> tutup panel legenda
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(document.querySelector('.dr.is-open'))return;
+  // v8: Escape hanya keluar dari mode fokus peta (Escape lain tetap dipakai popup/sorotan)
+  if(S.fullmap)setFullMap(false);
+ });
+ // basemap: tutup panel ikon saat pilihan dibuat di HP
+ const bm=$('bmCtl');if(bm)bm.addEventListener('change',()=>{if(mobile())setTimeout(()=>close('bm'),250)});
+ // dock resize (atas panel analitik)
+ const rz=$('dockResize');
+ if(rz)rz.addEventListener('pointerdown',e=>{
+  if(mobile())return;e.preventDefault();try{rz.setPointerCapture(e.pointerId)}catch(err){}
+  const y0=e.clientY,h0=S.dockH;
+  const mv=ev=>{S.dockH=clamp(h0-(ev.clientY-y0),180,Math.max(200,innerHeight-140));measure()};
+  const up=()=>{rz.removeEventListener('pointermove',mv);rz.removeEventListener('pointerup',up);save();apply()};
+  rz.addEventListener('pointermove',mv);rz.addEventListener('pointerup',up);
+ });
+ // analytics.js / kegiatan.js mengubah kelas dock-open langsung -> sinkronkan
+ if(window.MutationObserver)new MutationObserver(()=>{
+  if(applying)return;
+  const d=B.classList.contains('dock-open');
+  if(d!==S.dock){if(d)open('dock');else{S.dock=false;S.dockMax=false;apply()}}
+ }).observe(B,{attributes:true,attributeFilter:['class']});
+ // analytics.js menutup sheet #panel di HP setelah klik baris -> sinkronkan
+ const p=$('panel');
+ if(p&&window.MutationObserver)new MutationObserver(()=>{if(applying)return;const o=p.classList.contains('open');if(o!==S.panel){S.panel=o;apply()}}).observe(p,{attributes:true,attributeFilter:['class']});
+ // peta diklik di HP -> tutup sheet
+ try{if(window.Atlas&&Atlas.map)Atlas.map.on('click',()=>{if(mobile()&&(S.panel||S.bm)){S.panel=false;S.bm=false;apply()}})}catch(e){}
+ if(mq.addEventListener)mq.addEventListener('change',()=>apply());
+ window.addEventListener('resize',measure);
+}
+
+// Default v8: semua panel tertutup (analytics.js membuka dock saat start; kita tutup).
+B.classList.remove('dock-open','collapsed');
+bind();bindTop();
+document.addEventListener('kegiatan:ready',()=>{fillActs();syncMini()});
+apply();
+
+window.Layout={setCollapsed,setDockOpen,setDockMax,setFullMap,setSide,setDockH,setSheet,apply,save,get state(){return Object.assign({},S)}};
+window.UI={open,close,toggle,closeAll,get state(){return Object.assign({},S)}};
 })();

@@ -51,7 +51,7 @@ function figures(P){
  F.drain=fromAt(da,{last:dr.tanggal_maks,plan:dra.sum_ha,planDalam:dra.dalam_ha,planLuar:dra.luar_ha,
   planRaw:dra.sum_mentah_ha,planN:dra.n,planNMentah:dra.n_mentah,planDelta:dra.delta_duplikat_ha,
   planDup:dra.duplikat,planned:da.tipe_berencana_ha,pctPlan:da.persen_tipe_berencana_dari_rencana,
-  pctPlanAll:da.persen_semua_dari_rencana,vol:dr.volume_m3,planUnion:dr.rencana.union_ha,planTypes:dra.per_tipe});
+  pctPlanAll:da.persen_semua_dari_rencana,nonPlan:da.tipe_tanpa_rencana,vol:dr.volume_m3,planUnion:dr.rencana.union_ha,planTypes:dra.per_tipe});
  const sl=P.status_lahan,sa=sl&&sl.atribut;
  if(sa){F.statuslahan={real:sa.sum_ha,dalam:sa.dalam_ha,luar:sa.luar_ha,pct:sa.persen_dalam_batas,penyebut:sa.penyebut_ha,
   n:sa.n,residual:sa.selisih_atribut_minus_geom_ha,rawSum:sa.mentah_geom_sum_ha,metode:sa.metode_dalam_luar,kolom:sa.kolom||'Luas',
@@ -98,7 +98,7 @@ function cardData(a,F){const t=tgtLabel(),f=F[a.id];
  case'planting':{const o=F['Planting'],of=F['OFF Planting'],lb=F['Lubang Tanam'],so=F['Stake Out'],m=K.P.tanam.mentah||{};
   const planU=K.P.tanam.rencana_referensi_unik,planM=K.P.tanam.rencana_referensi_mentah||m.rencana;
   const tip=`Angka besar = Planting (tahap tertinggi), titik unik setelah dedup 3 m. Mentah sumber: Planting ${n0(m.Planting)} baris → ${n0(o.real)} unik; Lubang Tanam ${n0(m['Lubang Tanam']||lb.baris)} baris → ${n0(lb.real)} unik; Stake Out Titik Tanam ${n0(m['Stake Out']||so.baris)} baris → ${n0(so.real)} unik; Plan Titik Tanam ${n0(planM)} baris → ${n0(planU)} unik (referensi, bukan target; tidak ada % vs Plan). OFF Planting ${n0(m['OFF Planting'])} baris → ${n0(of.real)} unik (tidak dinomori, keputusan Pak Dwi).`;
-  return{v:n0(o.real),u:'titik unik',pill:`+${n0(o.w1)}`,s3:`OFF Planting: ${n0(of.real)} titik unik (minggu ini ${n0(of.w1)}) · tanpa Kode_Pokok`,
+  return{v:n0(o.real),u:'titik unik',pill:`+${n0(o.w1)}`,s3:`OFF Planting: ${n0(of.real)} titik unik (minggu ini ${n0(of.w1)}) · tidak dinomori`,
    s4:'Kelompok titik tanam (4 kelas) · Plan = referensi, bukan target · tidak ada capaian vs Plan',tip,bar:null,
    subs:[
     {k:'planting',lab:'Planting',v:n0(o.real),s:`titik unik · mentah ${n0(m.Planting)} baris`},
@@ -107,16 +107,16 @@ function cardData(a,F){const t=tgtLabel(),f=F[a.id];
     {k:'plan',lab:'Plan Titik Tanam',v:n0(planU),s:`referensi, bukan target · mentah ${n0(planM)} baris`}
    ]};}
  case'statuslahan':{const f=F.statuslahan,order=f.urutan||Object.keys(f.perStatus||{});
-  const tip=`Total ${ha2(f.real)} ha = Σ kolom Luas (${n0(f.n)} poligon Status Lahan). Dalam ${ha4(f.dalam)} + Luar ${ha4(f.luar)} = ${ha4(f.real)}. Metode: setiap poligon, Luas dibagi proporsional menurut clip geometri ke Batas Kebun (UTM 48S), dijumlah per poligon (bukan union). Persen ${nf(f.pct,4)}% = ${ha4(f.dalam)} / ${ha4(f.penyebut)} ha Batas Kebun. Audit Atlas sumber SHP: Σ Luas 492,3385 ha; angka kartu memakai atribut layer web 492,3383 ha (selisih 0,0002 ha, pembulatan 4 desimal GeoJSON). 491,97 ha = union geometri Status Lahan (kebun_dnp), overlap dihitung sekali — bukan luas Batas Kebun (288,6584 ha). Identitas: Nama_SKTH dan N_Pemilik (field No_Rekap tidak ada di data). Bukan kegiatan berprogres: tanpa simbologi tanggal, tanpa pill minggu ini, tidak dijumlah dengan LC/Rumpukan.`+
+  const tip=`Total ${ha2(f.real)} ha = Σ kolom Luas (${n0(f.n)} poligon Status Lahan). Dalam ${ha4(f.dalam)} + Luar ${ha4(f.luar)} = ${ha4(f.real)}. Metode: setiap poligon, Luas dibagi proporsional menurut clip geometri ke Batas Kebun (UTM 48S), dijumlah per poligon (bukan union). Persen ${nf(f.pct,4)}% = ${ha4(f.dalam)} / ${ha4(f.penyebut)} ha Batas Kebun. ${f.sumberLuas!=null?`Σ Luas sumber GDB ${ha4(f.sumberLuas)} ha. `:''}${f.union!=null?`${ha2(f.union)} ha = union geometri Status Lahan (kebun_dnp), overlap dihitung sekali — bukan luas Batas Kebun (${ha4(f.penyebut)} ha).`:''} Identitas: Nama_SKTH dan N_Pemilik (field No_Rekap tidak ada di data). Bukan kegiatan berprogres: tanpa simbologi tanggal, tanpa pill minggu ini, tidak dijumlah dengan LC/Rumpukan.`+
    order.map(k=>{const o=f.perStatus[k];return o?` ${k}: ${ha4(o.sum_ha)} ha (${n0(o.n)} poligon; dalam ${ha4(o.dalam_ha)} / luar ${ha4(o.luar_ha)}).`:'';}).join('');
   const subs=[{k:'dalam',lab:'Dalam Batas Kebun',v:ha4(f.dalam)+' ha',s:`${nf(f.pct,4)}% dari ${ha4(f.penyebut)} ha Batas Kebun`},
    {k:'luar',lab:'Luar Batas Kebun',v:ha4(f.luar)+' ha',s:'tidak masuk persen target'}].concat(order.map(k=>{const o=f.perStatus[k]||{};return{k,lab:k,v:ha2(o.sum_ha)+' ha',s:`dalam ${ha4(o.dalam_ha||0)} / luar ${ha4(o.luar_ha||0)} · ${n0(o.n||0)} poligon`}}));
   return{v:ha2(f.real),u:'ha',noPill:true,hidePctOnTotal:true,barOnCard:false,bar:f.pct,
    s3:`Dalam Batas Kebun ${ha4(f.dalam)} ha (${nf(f.pct,4)}% dari ${ha4(f.penyebut)} ha Batas Kebun) · Luar Batas Kebun ${ha4(f.luar)} ha`,
    s4:'Bukan kegiatan berprogres · tidak dijumlah dengan LC/Rumpukan · identitas Nama_SKTH / N_Pemilik (tanpa No_Rekap)',
-   tip,subs,heroExtra:'492,34 ha (Σ Luas web 492,3383) vs 491,97 ha (union / kebun_dnp). Sumber audit 492,3385 ha.'};}
+   tip,subs,heroExtra:`${ha2(f.real)} ha (Σ Luas) vs ${f.union!=null?ha2(f.union):'–'} ha (union / kebun_dnp).`};}
  case'jalan':{const tipe=fmtTipe(f.perTipe);
-  return areaCard(f,{s4:`Rencana ${ha2(f.plan)} ha (Σ Shape_Area, ${n0(f.planN)} poligon) · Maintenance ${ha2(f.maint)} ha (dalam ${ha2(f.maintDalam)} / luar ${ha2(f.maintLuar)}; layer terpisah, tidak masuk 6,93)`,
+  return areaCard(f,{s4:`Rencana ${ha2(f.plan)} ha (Σ Shape_Area, ${n0(f.planN)} poligon) · Maintenance ${ha2(f.maint)} ha (dalam ${ha2(f.maintDalam)} / luar ${ha2(f.maintLuar)}; layer terpisah, tidak masuk ${ha2(f.real)})`,
    tipeTxt:tipe,extraTip:' '+ (f.alasanKolom||'')+` Vs rencana ${ha2(f.plan)} ha (hanya Main+Collection): Main+Collection realisasi ${ha2(f.mc)} ha = ${nf(f.pctPlan,1)}% dari ${ha2(f.plan)} ha. Perimeter Road ${ha2(f.perimeter)} ha tidak punya pasangan rencana.`,
    extraS3:` · vs rencana ${ha2(f.plan)} ha: Main+Collection ${ha2(f.mc)} ha = ${nf(f.pctPlan,1)}% dari ${ha2(f.plan)} ha · Perimeter ${ha2(f.perimeter)} ha tanpa pasangan rencana`,
    heroExtra:`Per tipe (Σ Shape_Area): ${tipe}. Rencana ${ha2(f.plan)} ha (penyebut pembanding Main+Collection).`,
@@ -125,21 +125,17 @@ function cardData(a,F){const t=tgtLabel(),f=F[a.id];
   const dup=(f.planDup&&f.planDup[0])||{objectid:[2,336],ha_masing:0.81560301};
   const dupNote=`Dua poligon Rencana Perimeter Drain identik (OBJECTID ${dup.objectid.join(' & ')}) dihitung sekali (${ha2(dup.ha_masing)} ha), bukan dua kali. Mentah ${ha2(f.planRaw)} ha → resmi ${ha2(f.plan)} ha (${n0(f.planN)} dari ${n0(f.planNMentah)} poligon).`;
   return areaCard(f,{s4:`Rencana ${ha2(f.plan)} ha (Σ Shape_Area, ${dupNote}) · volume galian ${n0(f.vol)} m³`,
-   tipeTxt:tipe,extraTip:' '+dupNote+` Vs rencana: semua tipe ${ha2(f.real)} / ${ha2(f.plan)} = ${nf(f.pctPlanAll,1)}%; tipe berencana (tanpa Cuci parit & Gorong Gorong) ${ha2(f.planned)} / ${ha2(f.plan)} = ${nf(f.pctPlan,1)}%.`,
+   tipeTxt:tipe,extraTip:' '+dupNote+` Vs rencana: semua tipe ${ha2(f.real)} / ${ha2(f.plan)} = ${nf(f.pctPlanAll,1)}%; tipe berencana (tanpa ${esc((f.nonPlan||[]).join(', ')||'tipe tanpa rencana')}) ${ha2(f.planned)} / ${ha2(f.plan)} = ${nf(f.pctPlan,1)}%.`,
    extraS3:` · vs rencana ${ha2(f.plan)} ha (dedup): semua tipe ${nf(f.pctPlanAll,1)}% · tipe berencana ${ha2(f.planned)} ha = ${nf(f.pctPlan,1)}%`,
    heroExtra:`Per tipe (Σ Shape_Area): ${tipe}. ${dupNote}`,
    subs:[{k:'rencana',lab:'Rencana Drain (Σ Shape_Area, dedup)',v:ha2(f.plan)+' ha',s:`Rencana Perimeter Drain berisi 2 poligon identik (OBJECTID 2 & 336); dihitung sekali; mentah ${ha2(f.planRaw)} ha`}]});}}}
 const SHORT={lc:'LC',rumpukan:'Rumpukan',sto:'STO',planting:'Planting',jalan:'Jalan',drain:'Drain',statuslahan:'Status Lahan'};
 function pctTxt(d){return d.bar!=null?nf(d.bar,1)+'%':''}
 function renderCards(){const F=K.F,host=$('actList')||$('kpis');if(!host)return;const wrap=$('actDetailWrap');if(wrap&&host.contains(wrap))(host.parentNode||document.body).insertBefore(wrap,host.nextSibling);host.innerHTML=ACTS.map(a=>{const d=cardData(a,F);K.cards=K.cards||{};K.cards[a.id]=d;
- const pct=(!d.hidePctOnTotal)&&pctTxt(d);
- const pill=(!d.noPill&&d.pill)?`<span class="pill" title="Minggu ini = Senin–Minggu minggu berjalan (zona Asia/Jakarta)">${d.pill}</span>`:'';
- const subs=d.subs?`<div class="act-subs" title="${esc(d.tip||d.s3)}">${d.subs.map(x=>`<div class="ip" data-rp="${esc(x.k||'')}"><b>${esc(x.v)}</b><span>${esc(x.lab)}</span>${x.s?`<span class="sp">${esc(x.s)}</span>`:''}</div>`).join('')}</div>`:'';
- return `<article class="act${K.sel===a.id?' sel':''}" data-act="${a.id}" tabindex="0" role="button" aria-expanded="${K.sel===a.id}" aria-label="${esc(a.name)}: buka detail di panel kiri" style="--ac:${a.color}" ${d.tip?`title="${esc(d.tip)}"`:''}>
- <div class="act-h"><i class="act-dot"></i><b title="${esc(a.name)}">${esc(a.name)}</b><button type="button" class="act-zbtn" data-zoom="${a.id}" title="Zoom ke layer" aria-label="Zoom ke layer ${esc(a.name)}">${ZICO}</button><button type="button" class="act-eye" data-eye="${a.id}" aria-pressed="false" title="Tampilkan/sembunyikan layer ${esc(a.name)} di peta" aria-label="Layer peta ${esc(a.name)}">${EYE}</button></div>
- <div class="act-v"><span class="v">${d.v}</span><small>${d.u}</small>${pct?`<span class="pct">${pct}</span>`:''}${pill}</div>
- ${subs}
- ${d.bar!=null&&d.barOnCard!==false?`<div class="kpi-prog"><div style="width:${Math.min(d.bar,100)}%"></div></div>`:''}
+ const pct=d.bar!=null?nf(d.bar,1)+'%':'';
+ const pctTip=d.bar!=null?`${pct} = dalam Batas Kebun / ${ha2((K.F.lc&&K.F.lc.penyebut)||288.6584)} ha Batas Kebun`:'Tanpa persen (jumlah titik, tidak dibandingkan dengan Batas Kebun)';
+ return `<article class="act act-row${K.sel===a.id?' sel':''}" data-act="${a.id}" tabindex="0" role="button" aria-expanded="${K.sel===a.id}" aria-label="${esc(a.name)}: ${esc(d.v+' '+d.u)}${pct?', '+pct+' Batas Kebun':''}. Klik untuk detail" style="--ac:${a.color}">
+ <div class="act-h"><i class="act-dot"></i><b title="${esc(a.name)}">${esc(a.name)}</b><span class="act-v"><span class="v">${d.v}</span><small>${d.u}</small></span><span class="pct${pct?'':' na'}" title="${esc(pctTip)}">${pct||'–'}</span><button type="button" class="act-eye" data-eye="${a.id}" aria-pressed="false" title="Tampilkan/sembunyikan layer ${esc(a.name)} di peta" aria-label="Layer peta ${esc(a.name)}">${EYE}</button><i class="act-chev" aria-hidden="true"></i></div>
  </article>`}).join('');
  renderStrip();placeDetail();syncEyes()}
 function renderStrip(){const host=$('strip');if(!host||!K.F)return;
@@ -298,17 +294,17 @@ function genStats(a){const host=$('genTools');if(!host)return;if(!K.P){host.inne
   const cats=order.map(k=>{const o=f.perStatus[k]||{};return{l:k,v:o.sum_ha||0,t:ha2(o.sum_ha||0)+' ha',s:`dalam ${ha4(o.dalam_ha||0)} / luar ${ha4(o.luar_ha||0)} · ${n0(o.n||0)} poligon`}});
   html+=`<div class="flt-sum">Σ Luas <b>${ha2(f.real)} ha</b> (${n0(f.n)} poligon). Dalam ${ha4(f.dalam)} + Luar ${ha4(f.luar)} = ${ha4(f.real)}. ${nf(f.pct,4)}% dari ${ha4(f.penyebut)} ha Batas Kebun. Bukan kegiatan berprogres — tanpa simbologi tanggal, tanpa pill minggu ini, tidak dijumlah dengan LC/Rumpukan.</div>
   <h3>Per kategori status</h3>`+barsMini(cats)+
-   `<div class="hero-note" style="margin-top:8px">${esc(f.catatan||'492,34 ha = Σ Luas web; 491,97 ha = union Status Lahan (kebun_dnp), overlap dihitung sekali.')} Identitas popup: Nama_SKTH / N_Pemilik (tanpa No_Rekap).</div>`;
+   `<div class="hero-note" style="margin-top:8px">${esc(f.catatan||(ha2(f.real)+' ha = Σ Luas; '+(f.union!=null?ha2(f.union):'–')+' ha = union Status Lahan (kebun_dnp), overlap dihitung sekali.'))} Identitas popup: Nama_SKTH / N_Pemilik (tanpa No_Rekap).</div>`;
  }else if(a.id==='jalan'){
   const pt=(P.jalan.per_tipe||[]).map(x=>({l:x.tipe,v:x.real_ha||0,t:ha2(x.real_ha||0)+' ha'}));
   html+=codeNote+`<h3>Realisasi per tipe</h3>`+(pt.length?barsMini(pt):'<div class="empty">Tidak ada rincian tipe</div>')+
    `<h3 class="subh">Per blok (12 teratas)</h3>`+topBlok('jalan_real',null,'ha')+
-   `<div class="hero-note" style="margin-top:8px">Capaian = realisasi vs rencana (belum dikonfirmasi). ${nf(F.jalan.pct,1)}% dari rencana ${ha2(F.jalan.plan)} ha (Main+Collection, luas poligon).</div>`;
+   `<div class="hero-note" style="margin-top:8px">Capaian = realisasi vs rencana (belum dikonfirmasi). Main+Collection ${ha2(F.jalan.mc)} ha = ${nf(F.jalan.pctPlan,1)}% dari rencana ${ha2(F.jalan.plan)} ha (Main+Collection, Σ Shape_Area).</div>`;
  }else if(a.id==='drain'){
   const pt=(P.drain.per_tipe||[]).map(x=>({l:x.tipe,v:x.real_ha||0,t:ha2(x.real_ha||0)+' ha'}));
   html+=codeNote+`<h3>Realisasi per tipe</h3>`+(pt.length?barsMini(pt):'<div class="empty">Tidak ada rincian tipe</div>')+
    `<h3 class="subh">Per blok (12 teratas)</h3>`+topBlok('drain_real',null,'ha')+
-   `<div class="hero-note" style="margin-top:8px">Capaian = realisasi vs rencana (belum dikonfirmasi). ${nf(F.drain.pct,1)}% dari rencana ${ha2(F.drain.plan)} ha. Data rencana punya dua OBJECTID ganda; tanpa duplikat angkanya sekitar 35,8%.</div>`;
+   `<div class="hero-note" style="margin-top:8px">Capaian = realisasi vs rencana (belum dikonfirmasi). Semua tipe ${nf(F.drain.pctPlanAll,1)}% dari rencana ${ha2(F.drain.plan)} ha (dedup: 2 poligon Rencana Perimeter Drain identik dihitung sekali); tipe berencana ${ha2(F.drain.planned)} ha = ${nf(F.drain.pctPlan,1)}%.</div>`;
  }else if(a.id==='lc'){html=''}
  if(a.id!=='lc'&&a.id!=='statuslahan'){html=genFilterUI(a)+fltSummary(a)+html}
  host.innerHTML=html;if(a.id!=='lc')bindGen(a)}
@@ -317,6 +313,7 @@ function renderDetail(){const wrap=$('actDetailWrap');if(!wrap)return;
  const a=ACT[K.sel],d=K.cards[K.sel];if(!a||!d){wrap.hidden=true;return}
  wrap.hidden=false;wrap.className='sec sec-detail act-'+a.id;
  const title=$('actDetailTitle');if(title)title.textContent=a.name;
+ const dz=$('actZoom');if(dz){dz.dataset.zoom=a.id;dz.setAttribute('aria-label','Zoom ke layer '+a.name)}
  const hero=$('actHero');const pct=pctTxt(d);
  if(hero){const showPct=(!d.hidePctOnTotal)&&pct;
   const pairs=d.subs?`<div class="info-pairs" title="${esc(d.tip||'')}">${d.subs.map(x=>`<div class="ip" data-rp="${esc(x.k||'')}"><b>${esc(x.v)}</b><span>${esc(x.lab)}</span>${x.s?`<span class="sp">${esc(x.s)}</span>`:''}</div>`).join('')}</div>`:'';
@@ -336,7 +333,7 @@ function placeDetail(){const wrap=$('actDetailWrap');if(!wrap)return;
  const card=document.querySelector('#actList .act[data-act="'+K.sel+'"]');
  if(card)card.after(wrap);
  renderDetail();
- try{card&&card.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}}
+ try{card&&card.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}}
 function openAct(id,toggle){
  if(toggle&&K.sel===id){closeAct();return}
  K.sel=id;K.csel=csTab(id);selCards();placeDetail();
@@ -458,7 +455,7 @@ function renderPB(){const pane=$('p-pb');if(!K.P){pane.innerHTML='<div class="em
 A.TABS.ring=renderRing;A.TABS.kurva=renderKurva;A.TABS.pb=renderPB;
 function boot(){
  if(!A.ready){setTimeout(boot,120);return}
- Vault.getJSON('data/progres.json?v=202611210800').then(P=>{K.P=P;K.F=figures(P);
+ Vault.getJSON('data/progres.json?v=202612091200').then(P=>{K.P=P;K.F=figures(P);
   renderCards();A.renderTab();
   const d=P.meta.tanggal_data,[y,m]=d.split('-');const per=$('periode'),up=$('lastUpd');
   if(per)per.textContent=`Periode: ${['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][m-1]} ${y}`;if(up)up.textContent=tg(d).replace(/ (\w+) /,(a,b)=>' '+['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][BLN.indexOf(b)]+' ');
