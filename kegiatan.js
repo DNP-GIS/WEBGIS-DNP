@@ -192,7 +192,7 @@ function matchFlt(p,f){if(!f)f=fltOf((K.sel)||'');if(!fltActive(f))return true;r
 function lyrIds(a){return (a.group==='tanam'||a.cat||a.id==='planting')?['titik_tanam_realisasi']:a.layers.slice()}
 function isTanamAct(a){return !!(a&&(a.group==='tanam'||a.cat||a.id==='planting'))}
 function catOf(p){return CATMAP[p.Name]||p.Name}
-function pointPred(a){const f=fltOf(a.id);return p=>{if(isTanamAct(a)&&!tanamFlt(p))return false;if(isTanamAct(a)||(a&&a.noDate))return matchFltBase(p,f);return matchFlt(p,f)}}
+function pointPred(a){const f=fltOf(a.id);return p=>{if(isTanamAct(a)&&!tanamFlt(p))return false;/* v10r3: tanggal tidak menyaring titik di peta (STO di luar rentang = kode 0, tetap tampil) */return matchFltBase(p,f)}}
 function restoreLayer(id){const s=Atlas.st[id];if(!s||!Atlas.lay[id])return;if(Atlas.lay[id].fmt==='pts'){if(s.pts)Atlas.setPointFilter(id,tanamFlt)}else if(s.data&&s.data.features){const all=s.data.features;if(s.feats&&s.feats.length!==all.length)Atlas.setFeatures(id,all);else if(s.feats&&s.feats!==all)Atlas.setFeatures(id,all)}}
 function restoreAllLayers(){const seen=new Set(),SD=window.SymbologiTanggal;ACTS.forEach(a=>lyrIds(a).forEach(id=>{if(!seen.has(id)){seen.add(id);if(SD&&SD.handles(id))SD.clearLayerRange(id);restoreLayer(id)}}))}
 function applyMapFlt(a){if(!window.Atlas||!a)return;lyrIds(a).forEach(id=>{const s=Atlas.st[id],L=Atlas.lay[id];if(!s||!L)return;if(L.fmt==='pts'){if(s.pts)Atlas.setPointFilter(id,pointPred(a))}else if(s.data&&s.data.features){const f=fltOf(a.id),SD=window.SymbologiTanggal;
@@ -200,7 +200,8 @@ function applyMapFlt(a){if(!window.Atlas||!a)return;lyrIds(a).forEach(id=>{const
   const sdOn=!!(SD&&SD.handles(id));if(sdOn)SD.clearLayerRange(id);
   const local=!!(f.blok||f.peng||f.op||f.item);
   if(a.noDate){Atlas.setFeatures(id,local?s.data.features.filter(ft=>matchFltBase(ft.properties,f)):s.data.features);return}
-  Atlas.setFeatures(id,sdOn?(local?s.data.features.filter(ft=>matchFltBase(ft.properties,f)):s.data.features):(fltActive(f)?s.data.features.filter(ft=>matchFlt(ft.properties,f)):s.data.features))}})}
+  /* v10r3: rentang tanggal tidak membuang fitur (Plan Road / Rencana Drain tanpa Tanggal tetap tampil); blok/alat/operator/item tetap memotong */
+  Atlas.setFeatures(id,local?s.data.features.filter(ft=>matchFltBase(ft.properties,f)):s.data.features)}})}
 function layerReady(id){const s=Atlas.st[id];return !!(s&&(s.pts||(s.data&&s.data.features)))}
 async function ensureAndApply(a,forceLoad){if(!window.Atlas||!a)return;const ids=lyrIds(a);const need=ids.filter(id=>!layerReady(id));if(need.length&&(forceLoad||fltActive(fltOf(a.id)))){await Promise.all(need.map(id=>((Atlas.ensure||(x=>Atlas.setVisible(x,true)))(id)).catch(()=>null)));need.forEach(id=>{if(Atlas.st[id]&&!Atlas.isShown(id)&&wantOn(id)!==false)Atlas.setVisible(id,true)})}restoreAllLayers();applyMapFlt(a);syncEyes()}
 function featProps(id){const s=Atlas.st[id];if(!s)return null;if(s.pts){const o=[];for(let i=0;i<s.pts.n;i++)o.push(Atlas.rowProps(s.pts,i));return o}if(s.data&&s.data.features)return s.data.features.map(f=>f.properties);return null}
@@ -433,7 +434,7 @@ function renderPB(){const pane=$('p-pb');if(!K.P){pane.innerHTML='<div class="em
 
 function boot(){
  if(!A.ready){setTimeout(boot,120);return}
- Vault.getJSON('data/progres.json?v=202612100900').then(P=>{K.P=P;K.F=figures(P);
+ Vault.getJSON('data/progres.json?v=202612101100').then(P=>{K.P=P;K.F=figures(P);
   renderCards();fillDk();A.renderTab();
   const d=P.meta.tanggal_data,[y,m]=d.split('-');const per=$('periode'),up=$('lastUpd');
   if(per)per.textContent=`Periode: ${['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][m-1]} ${y}`;if(up)up.textContent=tg(d);

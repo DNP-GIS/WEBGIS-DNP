@@ -430,3 +430,27 @@ body.ui8 .m-only{display:none!important}
  .it-eye{width:38px;height:38px}
  .dk-items{padding:6px 10px}
 }
+
+/* v10r3: kode 1 vs kode 0 (simbologi tanggal) */
+.kd-box{margin-top:7px;padding-top:7px;border-top:1px dashed var(--line,#d7dfd9);display:grid;gap:5px;font:500 11px/1.35 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink,#14332c)}
+.kd-hd{display:flex;flex-wrap:wrap;gap:4px 10px}
+.kd-hd b{font-weight:800}
+.kd-def{color:var(--mut,#5a6b66);font-size:10.5px}
+.kd-tag{display:inline-block;font:800 9.5px/1 "Plus Jakarta Sans",system-ui,sans-serif;font-style:normal;letter-spacing:.02em;padding:3px 5px;border-radius:4px;vertical-align:1px;white-space:nowrap}
+.kd-tag.k1{background:#0f6b56;color:#fff}
+.kd-tag.k0{background:#fff;color:#5a6b66;border:1px dashed #8a9a94}
+.kd-t{width:100%;border-collapse:collapse;font-size:11px}
+.kd-t th,.kd-t td{padding:3px 4px;text-align:left;border-bottom:1px solid rgba(0,0,0,.06);white-space:nowrap}
+.kd-t thead th{font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut,#5a6b66)}
+.kd-t tbody th{font-weight:600;white-space:normal}
+.kd-t td{vertical-align:middle}
+.kd-t td svg{vertical-align:middle;margin-right:5px}
+.kd-t td b{font-weight:800}
+.kd-t td.kd1{background:rgba(15,107,86,.07)}
+.kd-t td.kd-z{opacity:.5}
+.kd-none{padding:6px 7px;border-radius:6px;background:#fff7e0;border:1px solid #f0d58a;color:#5b4500;font-size:10.5px}
+.kd-jump{display:block;margin-top:5px;appearance:none;border:1px solid #0f6b56;background:#0f6b56;color:#fff;border-radius:999px;padding:6px 10px;font:700 11px/1.1 "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;min-height:32px}
+.kd-note{color:var(--mut,#5a6b66);font-size:10px}
+.legend .lg-row .kd-tag{margin-left:auto;flex:none}
+.legend .kd-row.sd-zero span,.legend .kd-row.sd-zero .lg-sw{opacity:.55}
+@media (max-width:760px){.kd-box{font-size:12px}.kd-t{font-size:12px}.kd-jump{min-height:40px;font-size:12px}}

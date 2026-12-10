@@ -14,11 +14,37 @@ let map=null;
 function ensureDefs(){if(document.getElementById('atlPatterns'))return;const s=document.createElementNS(NS,'svg');s.id='atlPatterns';s.setAttribute('width','0');s.setAttribute('height','0');s.setAttribute('aria-hidden','true');s.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
  s.innerHTML='<defs>'+window.ATLAS_PATTERNS+'</defs>';document.body.appendChild(s)}
 // ---------------- pane & renderer ----------------
-function pane(L){const n='atl_'+L.id;if(!map.getPane(n)){map.createPane(n);const p=map.getPane(n);p.style.zIndex=L.z;p.style.pointerEvents='none'}const p=map.getPane(n);p.style.opacity=(L.op==null?1:L.op);return n}
+function pane(L){const n='atl_'+L.id;if(!map.getPane(n)){map.createPane(n);const p=map.getPane(n);p.style.zIndex=L.z;p.style.pointerEvents='none'}const p=map.getPane(n);p.style.opacity=(L.opFill?1:(L.op==null?1:L.op));return n}
 // ---------------- kelas simbol ----------------
+// ---------------- v10r3: KODE DINAMIS dari TANGGAL (Pak Dwi 10/12/2026) ----------------
+// Renderer ArcGIS (01 PROGRESS.lyrx) memakai pasangan kelas "<jenis>|1" (kode 1 = pekerjaan periode terpilih, TERSOROT)
+// dan "<jenis>|0" (kode 0 = pekerjaan lain, TIDAK tersorot). Di web, kode TIDAK dibaca dari kolom Code (basi):
+// kode = 1 bila Tanggal fitur masuk rentang tanggal terpilih; selain itu 0 (di luar rentang, tanpa tanggal,
+// atau "Semua tanggal"). Fitur kode 0 tetap tampil (tidak disembunyikan).
+const hasKode=L=>{const fl=Array.isArray(L.field)?L.field:[L.field];return fl.includes('Code')};
+function kodeOf(L,p){const SD=window.SymbologiTanggal;if(!SD||!p)return '0';const r=SD.getRange(L.id);if(!r.from&&!r.to)return '0';return SD.bucketOf(r,p.Tanggal)==='in'?'1':'0'}
+const KHL='#005ce6';           // warna sorot kode 1 untuk titik STO (ArcGIS: STO Rumpukan|1)
+let kodeReady=false;
+function kodePrep(){if(kodeReady)return;kodeReady=true;
+ Object.values(LAY).forEach(L=>{if(!L||!L.classes||!hasKode(L))return;L.kode=true;L.kidx={};
+  L.classes.forEach(c=>{L.kidx[String(c.key).toLowerCase()]=c});
+  if(L.kind!=='pts')return;      // poligon: gaya kode 1 (solid) / kode 0 (arsir) dari js/symbology_date.js
+  const names=[...new Set(L.classes.map(c=>String(c.key)).filter(k=>/\|[01]$/.test(k)).map(k=>k.slice(0,-2)))];
+  const hl=sy=>sy&&sy.t==='i'?Object.assign({},sy,{svg:sy.svg.replace(/fill="#(000000|333333|4e4e4e|6e6e6e)"/gi,`fill="${KHL}"`)}):Object.assign({},sy,{f:KHL});
+  names.forEach(n=>{let k1=L.kidx[(n+'|1').toLowerCase()];const k0=L.kidx[(n+'|0').toLowerCase()];
+   if(k0&&!k1){k1={key:n+'|1',label:n,drawn:true,n:0,sym:hl(k0.sym),synth:true};L.classes.splice(0,0,k1);L.kidx[k1.key.toLowerCase()]=k1}
+   else if(k0&&k1&&JSON.stringify(k1.sym)===JSON.stringify(k0.sym))k1.sym=hl(k0.sym);
+   // kode 0 harus beda dari kode 1: bila warna isian sama (mis. Acuan Timbun Rumpukan biru di kedua kode) → kode 0 hitam seperti jenis STO lain
+   const fc=c=>c&&c.sym?(c.sym.t==='i'?((c.sym.svg||'').match(/fill="(#[0-9a-f]{6})"/i)||[])[1]:c.sym.f):null;
+   if(k0&&k1&&fc(k0)&&String(fc(k0)).toLowerCase()===String(fc(k1)).toLowerCase())k0.sym=k0.sym.t==='i'?Object.assign({},k0.sym,{svg:k0.sym.svg.replace(/fill="#[0-9a-f]{6}"/gi,'fill="#000000"')}):Object.assign({},k0.sym,{f:'#000000'});
+   if(k1)k1.drawn=true;if(k0)k0.drawn=true})})}
+A.kodeOf=(id,p)=>LAY[id]?kodeOf(LAY[id],p):'0';
 function classByProps(L,p){
  if(L.render==='simple')return L.classes[0];
- const fl=Array.isArray(L.field)?L.field:[L.field],k=fl[0]==='Shape_Area'?p.style_key:fl.map(x=>p[x]).join('|');
+ kodePrep();
+ const fl=Array.isArray(L.field)?L.field:[L.field];
+ if(L.kode){const k=fl.map(x=>x==='Code'?kodeOf(L,p):p[x]).join('|');return L.kidx[String(k).toLowerCase()]||L.classes.find(c=>c.key==='default')||null}
+ const k=fl[0]==='Shape_Area'?p.style_key:fl.map(x=>p[x]).join('|');
  return L.classes.find(c=>c.key===String(k))||L.classes.find(c=>c.key==='default')||null}
 const classOf=(L,f)=>classByProps(L,f.properties);
 const polyStyle=c=>{const s=Object.assign({},c.leaflet);if(s.dashArray==null)delete s.dashArray;s.interactive=false;return s};
@@ -30,6 +56,7 @@ const SDm=()=>window.SymbologiTanggal||null;
 function sdDraw(L,f){const SD=SDm();if(!SD||!SD.handles(L.id)||!SD.isActive(L.id))return null;const j=SD.jenisOf(L.id,f.properties);if(!j||j.noDate)return null;return SD.shouldDraw(L.id,f.properties)}
 // ---------------- pembangun layer ----------------
 function buildLayer(L,data){
+ kodePrep();
  if(L.fmt==='pts')return new PtLayer(L,data);
  const pn=pane(L);let g;
  if(L.kind==='poly'){
@@ -53,7 +80,7 @@ function buildLayer(L,data){
  }
  return g}
 // ---------------- label ----------------
-const PRIO=['blok_kebun','bm_semipermanent_kebunspartan','benchmark','bm_semi_permanent','titik_bm_blok_spartan','up_land_low_land','batas_desa'];
+const PRIO=['blok_kebun','bm_semipermanent_kebunspartan','bm_semi_permanent','titik_bm_blok_spartan','up_land_low_land','batas_desa'];
 const LBL={};let lblPane=null,lblTimer=0;const mc=document.createElement('canvas').getContext('2d');
 const haloCss=h=>{if(!h)return'none';const w=h.px,c=h.color,o=[];[-w,0,w].forEach(x=>[-w,0,w].forEach(y=>{if(x||y)o.push(`${x}px ${y}px 0 ${c}`)}));return o.join(',')};
 const fontStack="Tahoma,'DejaVu Sans',Verdana,sans-serif";
@@ -89,7 +116,7 @@ function load(id){const s=A.st[id];if(s.promise)return s.promise;const L=LAY[id]
   .finally(()=>{loadNames.delete(dispName(L));rowBusy(id,false);chip()});
  return s.promise}
 function userEv(ids,on){document.dispatchEvent(new CustomEvent('atlas:user',{detail:{ids,on:!!on}}))}
-const NOREST=id=>!!(LAY[id]&&(LAY[id].p17||id==='jalan_lokal'));
+const NOREST=id=>!!(LAY[id]&&LAY[id].p17);
 function effective(id){const s=A.st[id];return s.own&&s.anc.every(g=>g.on)}
 function apply(id){const s=A.st[id],L=LAY[id],eff=effective(id);
  if(eff){const go=()=>{if(!effective(id)||s.added)return;const t=performance.now();s.layer.addTo(map);s.added=true;s.addMs=Math.round(performance.now()-t);labelsOn(id,true);scheduleLegend();document.dispatchEvent(new CustomEvent('atlas:layer',{detail:{id,on:true}}))};
@@ -105,7 +132,7 @@ const ICO={car:'<svg viewBox="0 0 12 12" width="10" height="10"><path d="M3 4.5 
 let ctlEl,listEl,baseDiv,opsDiv,treeDiv;
 function ptSw(sy,w,h){if(!sy)return'';if(sy.t==='c')return`<circle cx="${w/2}" cy="${h/2}" r="${Math.max(sy.r*1.7,3)}" fill="${sy.f}" stroke="${sy.s}" stroke-width="${Math.max(sy.w*1.4,.6)}"/>`;
  const sv=sy.svg.replace(/width="[^"]*" height="[^"]*"/,'width="48" height="48"');return`<image href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(sv)}" x="${w/2-6}" y="${h/2-6}" width="12" height="12"/>`}
-function swatch(id,w,h){const L=LAY[id];w=w||24;h=h||12;const op=L.op<1?` opacity="${L.op}"`:'';let inner='';
+function swatch(id,w,h){const L=LAY[id];w=w||24;h=h||12;const op=(!L.opFill&&L.op<1)?` opacity="${L.op}"`:'';let inner='';
  if(L.kind==='pts'){const c=L.classes.find(x=>x.drawn&&x.n>0)||L.classes[0];return `<svg class="atl-sw" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${ptSw(c.sym,w,h)}</svg>`}
  if(L.kind==='poly'){const c=L.classes.find(x=>x.drawn)||L.classes[0],s=c.leaflet;inner=`<rect x=".8" y=".8" width="${w-1.6}" height="${h-1.6}" rx="1.5" fill="${s.fillOpacity>0?s.fillColor:'none'}"${s.fillOpacity>0&&s.fillOpacity<1?` fill-opacity="${s.fillOpacity}"`:''} stroke="${s.color}" stroke-width="${Math.min(Math.max(s.weight,.8),2.4)}"/>`}
  else if(L.kind==='line'){inner=L.classes[0].leaflet.polylines_bottom_to_top.map(s=>`<line x1="0" y1="${h/2}" x2="${w}" y2="${h/2}" stroke="${s.color}" stroke-width="${Math.min(s.weight,h-3)}" stroke-linecap="${s.lineCap}"${s.dashArray?` stroke-dasharray="${s.dashArray}"`:''}/>`).join('')}
@@ -169,12 +196,17 @@ function saveLgStore(){clearTimeout(lgSaveT);lgSaveT=setTimeout(()=>{
   try{sessionStorage.setItem(LG_STORE,JSON.stringify({v:1,layers,groups,collapsed:!!lgState.all}))}catch(e){}
   if(window.UiState&&UiState.save)UiState.save();
 },40)}
+/* v10r3: bila default opasitas layer berubah (L.opDefV), opasitas tersimpan dari versi lama diabaikan SEKALI;
+   setelah itu perubahan slider pengguna kembali diingat seperti biasa. */
+function opDefOk(id){const v=LAY[id].opDefV;if(!v)return true;const k='dnp_opdef_'+id;let cur=null;try{cur=localStorage.getItem(k)}catch(e){}
+ if(cur===v)return true;try{localStorage.setItem(k,v)}catch(e){}return false}
+function setOpRaw(id,op){const L=LAY[id];L.op=op;if(L.opFill)L.classes.forEach(c=>{if(c.leaflet)c.leaflet.fillOpacity=op})}
 function restoreLgStore(){
   const st=loadLgStore();if(!st)return;
   if(st.layers)Object.keys(st.layers).forEach(id=>{
     if(!A.st[id]||!LAY[id])return;const o=st.layers[id];
-    if(typeof o.on==='boolean'&&!NOREST(id))A.st[id].own=o.on;   // v10: layer progres & Jalan Lokal tidak dipulihkan dari state lama
-    if(typeof o.op==='number'&&isFinite(o.op))LAY[id].op=Math.max(0,Math.min(1,o.op));
+    if(typeof o.on==='boolean'&&!NOREST(id))A.st[id].own=o.on;   // v10: layer progres tidak dipulihkan dari state lama
+    if(typeof o.op==='number'&&isFinite(o.op)&&opDefOk(id))setOpRaw(id,Math.max(0,Math.min(1,o.op)));
   });
   if(st.groups)nodes.forEach((n,i)=>{if(layerIdsOf(n).some(NOREST))return;const v=st.groups[n.name+'@'+i];if(typeof v==='boolean')n.on=v});
   if(typeof st.collapsed==='boolean')lgState.all=st.collapsed;
@@ -182,7 +214,8 @@ function restoreLgStore(){
 function layerIdsOf(n,out){out=out||[];if(n.t==='l')out.push(n.id);else(n.ch||[]).forEach(c=>layerIdsOf(c,out));return out}
 function groupCheckState(i){const n=nodes[i],ids=layerIdsOf(n);if(!n.on)return'none';
  const ons=ids.filter(id=>A.st[id]&&A.st[id].own);if(!ons.length)return'none';if(ons.length===ids.length)return'all';return'some'}
-function setOpacity(id,op){op=Math.max(0,Math.min(1,+op));if(!LAY[id])return;LAY[id].op=op;
+function setOpacity(id,op){op=Math.max(0,Math.min(1,+op));if(!LAY[id])return;const L=LAY[id];L.op=op;
+ if(L.opFill){L.classes.forEach(c=>{if(c.leaflet)c.leaflet.fillOpacity=op});const g=A.st[id]&&A.st[id].layer;if(g&&g.setStyle)g.setStyle(f=>polyStyle(classOf(L,f)));scheduleLegend();saveLgStore();return}
  const p=map&&map.getPane('atl_'+id);if(p)p.style.opacity=op;saveLgStore()}
 function setLayerOn(id,on){if(!A.st[id])return;A.st[id].own=!!on;if(on)A.st[id].anc.forEach(g=>g.on=true);applyAll();saveLgStore()}
 function setGroupOn(i,on){const n=nodes[i];if(!n)return;
@@ -210,18 +243,24 @@ function legendClassRows(id){const L=LAY[id];
    return out}
   return order.map(classRow).filter(Boolean)}
  {const SD=SDm();if(SD&&SD.handles(id)&&SD.isActive(id)){const st=A.st[id],fs=st&&(st.feats||(st.data&&st.data.features))||[],rr=SD.legendRows(id,fs);if(rr&&rr.length)return rr.map(r=>({label:r.label,sd:r}))}}
+ if(L.kode&&L.kind==='pts'){const SD=SDm(),rg=SD?SD.getRange(id):{from:'',to:''},on=!!(rg.from||rg.to),lab=on?SD.fmtRange(rg.from,rg.to):'';
+  const s=A.st[id],P=s&&s.pts,cnt=new Map();if(P&&P.cls)for(let i=0;i<P.n;i++){const ci=P.cls[i];if(ci>=0){const c=L.classes[ci];cnt.set(c,(cnt.get(c)||0)+1)}}
+  const names=[...new Set(L.classes.map(c=>String(c.key)).filter(k=>/\|[01]$/.test(k)).map(k=>k.slice(0,-2)))],out=[];
+  names.forEach(n=>{const c1=L.kidx[(n+'|1').toLowerCase()],c0=L.kidx[(n+'|0').toLowerCase()],n1=c1?cnt.get(c1)||0:0,n0=c0?cnt.get(c0)||0:0;
+   if(P&&!(n1+n0))return;if(on&&c1)out.push({label:`${n} ${lab}`,c:c1,k:1,n:n1});if(c0)out.push({label:on?`${n} di luar rentang`:n,c:c0,k:0,n:n0})});
+  return out}
  if(L.p17)return L.render==='simple'?[]:L.classes.filter(c=>c.drawn&&c.n>0).map(c=>({label:c.label,c}));
  if(L.id==='genangan_air')return L.classes.filter(c=>c.drawn&&c.n>0).map(c=>({label:c.key==='default'?'Semua nilai lain':'Luas '+nf(+c.key,0)+' m²',c}));
  if(L.render==='unique_value'||L.render==='unique')return L.classes.filter(c=>c.drawn).map(c=>({label:c.label,c}));
  return []}
-function swatchClass(id,c){const L=LAY[id];if(L.kind==='pts')return `<svg class="atl-sw" width="24" height="12" viewBox="0 0 24 12" aria-hidden="true">${ptSw(c.sym,24,12)}</svg>`;if(L.kind!=='poly')return swatch(id);const s=c.leaflet,w=24,h=12;const op=L.op<1?` opacity="${L.op}"`:'';
+function swatchClass(id,c){const L=LAY[id];if(L.kind==='pts')return `<svg class="atl-sw" width="24" height="12" viewBox="0 0 24 12" aria-hidden="true">${ptSw(c.sym,24,12)}</svg>`;if(L.kind!=='poly')return swatch(id);const s=c.leaflet,w=24,h=12;const op=(!L.opFill&&L.op<1)?` opacity="${L.op}"`:'';
  return `<svg class="atl-sw" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"${op}><rect x=".8" y=".8" width="${w-1.6}" height="${h-1.6}" rx="1.5" fill="${s.fillOpacity>0?s.fillColor:'none'}"${s.fillOpacity>0&&s.fillOpacity<1?` fill-opacity="${s.fillOpacity}"`:''} stroke="${s.color}" stroke-width="${Math.min(Math.max(s.weight,.8),2.4)}"/></svg>`}
 function hasSlider(L){return L&&(L.kind==='poly'||L.kind==='line')}
 function opSlider(id){const L=LAY[id],v=Math.round((L.op==null?1:L.op)*100);
  return hasSlider(L)?`<input type="range" class="lg-op" data-op="${id}" min="0" max="100" step="1" value="${v}" aria-label="Opasitas ${esc(dispName(L))}" title="Opasitas ${v}%">`:''}
 function legendLayer(id,d){const L=LAY[id],s=A.st[id],cr=legendClassRows(id),key='l:'+id,eff=!!(s&&s.own&&s.anc.every(g=>g.on));
  const open=lgState[key]!=null?lgState[key]:false;
- const classes=(eff&&open&&cr.length)?cr.map(r=>r.sd?SDm().legendRowHtml(r.sd,d+1):`<div class="lg-row lg-cr" style="--d:${d+1}"><i class="lg-sw">${swatchClass(id,r.c)}</i><span>${esc(r.label)}</span></div>`).join('')+(L.lnote?`<div class="lg-note">${esc(L.lnote)}</div>`:''):'';
+ const classes=(eff&&open&&cr.length)?cr.map(r=>lgClassRow(id,r,d+1)).join('')+(L.lnote?`<div class="lg-note">${esc(L.lnote)}</div>`:''):'';
  const car=cr.length?`<button type="button" class="lg-lh" data-lk="${key}" aria-expanded="${!!(eff&&open)}" aria-label="Kelas ${esc(dispName(L))}" ${eff?'':'disabled'}><i class="lg-car${eff&&open?' open':''}">${ICO.car}</i></button>`:'';
  return `<div class="lg-lay${eff?'':' dim'}" data-id="${id}" style="--d:${d}"><div class="lg-lay-h">${car}<label><input type="checkbox" data-l="${id}"${s&&s.own?' checked':''}>${swatch(id)}<span class="atl-n" title="${esc(dispName(L))}">${esc(dispName(L))}</span></label>${opSlider(id)}${zoomBtn('l',id)}</div>${classes}</div>`}
 function legendNode(n,d,parts){if(n.t==='l'){parts.push(legendLayer(n.id,d));return}
@@ -230,7 +269,53 @@ function legendNode(n,d,parts){if(n.t==='l'){parts.push(legendLayer(n.id,d));ret
  parts.push(`<div class="lg-grp" data-g="${i}" style="--d:${d}"><div class="lg-gh${d?' lg-sh':''}"><button type="button" data-lk="${key}" aria-expanded="${open}"><i class="lg-car${open?' open':''}">${ICO.car}</i></button><label><input type="checkbox" data-gc="${i}"${chk}><span class="atl-n" title="${esc(n.name)}">${esc(n.name)}</span></label>${zoomBtn('g',i)}</div>`);
  if(open){n.ch.forEach(c=>legendNode(c,d+1,parts));if(n.name==='01 PROGRESS')parts.push('<div class="lg-note">Buka panah di nama layer untuk rincian kelas simbologi.</div>')}
  parts.push('</div>')}
-function legend(){const host=document.getElementById('lgAtlas');if(!host)return;
+// ---------------- v10r3: blok "SIMBOLOGI TANGGAL" — kode 1 vs kode 0 (sinkron kegiatan, item, rentang) ----------------
+const KD_DATED=['land_clearing','rumpukan','jalan_realisasi','drain_realisasi','titik_tanam_realisasi','sto'];
+const KD_FIXED=['jalan_maintenance','jalan_rencana','drain_rencana','status_lahan_dnp'];
+const KD_NAME={land_clearing:'Land Clearing (LC)',rumpukan:'Rumpukan',jalan_realisasi:'Realisasi Road',drain_realisasi:'Realisasi Drain',titik_tanam_realisasi:'Titik Tanam',sto:'STO'};
+function ringSvg(c,w,h){return `<circle cx="${w/2}" cy="${h/2}" r="${Math.min(h/2-1.5,5)}" fill="none" stroke="${c}" stroke-width="2.6"/>`}
+function dotSvg(c,s,w,h){return `<circle cx="${w/2}" cy="${h/2}" r="${Math.min(h/2-1,5.5)}" fill="${c}" stroke="${s||'#000'}" stroke-width="1"/>`}
+const svgW=(inner,w,h)=>`<svg class="atl-sw kd-sw" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${inner}</svg>`;
+function kdCount(id){const s=A.st[id],L=LAY[id],SD=SDm();if(!s||!L||!SD)return null;const W=30,H=14;
+ if(id==='titik_tanam_realisasi'){const P=s.pts;if(!P)return null;let n1=0,n0=0;const by={};const nc=P.cols.Name;const val=(c,i)=>c?(c.d?(c.i[i]<0?null:c.d[c.i[i]]):c.v[i]):null;
+  for(let i=0;i<P.n;i++){if(P.cls[i]<0||!P.sd)continue;if(P.sd[i]===1){n1++;const nm=val(nc,i);by[nm]=(by[nm]||0)+1}else if(P.sd[i]===0)n0++}
+  const top=Object.keys(by).sort((a,b)=>by[b]-by[a])[0]||'Planting';const c=L.classes.find(x=>x.key===top)||L.classes[0],sy=c.sym||{f:'#4ce600',s:'#267300'};
+  return{n1,n0,sw1:svgW(dotSvg(sy.f,sy.s,W,H),W,H),sw0:svgW(ringSvg(sy.f,W,H),W,H),what:'titik',k1t:'titik penuh',k0t:'cincin'}}
+ if(id==='sto'){const P=s.pts;if(!P)return null;let n1=0,n0=0;const by={};
+  for(let i=0;i<P.n;i++){const ci=P.cls[i];if(ci<0)continue;const k=String(L.classes[ci].key);if(/\|1$/.test(k)){n1++;by[k]=(by[k]||0)+1}else{n0++}}
+  const top=(Object.keys(by).sort((a,b)=>by[b]-by[a])[0]||'Rumpukan|1').slice(0,-2);const c1=L.kidx&&L.kidx[(top+'|1').toLowerCase()],c0=L.kidx&&L.kidx[(top+'|0').toLowerCase()];
+  return{n1,n0,sw1:c1?svgW(ptSw(c1.sym,W,H),W,H):'',sw0:c0?svgW(ptSw(c0.sym,W,H),W,H):'',what:'titik',k1t:'biru',k0t:'hitam'}}
+ const fs=s.feats||(s.data&&s.data.features);if(!fs)return null;let n1=0,n0=0;const by={},all={};
+ fs.forEach(f=>{const j=SD.jenisOf(id,f.properties);if(!j||j.noDate)return;all[j.key]=(all[j.key]||0)+1;if(SD.bucket(id,f.properties)==='in'){n1++;by[j.key]=(by[j.key]||0)+1}else n0++});
+ const pick=o=>Object.keys(o).sort((a,b)=>o[b]-o[a])[0];const jk=pick(by)||pick(all);const j=SD.JENIS.find(x=>x.key===jk)||SD.JENIS.find(x=>x.layers.includes(id));const col=j?j.color:'#888888';
+ return{n1,n0,sw1:SD.swatchSvg({kind:'solid',color:col,line:false},W,H).replace('class="atl-sw sd-sw"','class="atl-sw kd-sw"'),sw0:SD.swatchSvg({kind:'hatch',color:col,line:false},W,H).replace('class="atl-sw sd-sw"','class="atl-sw kd-sw"'),what:'poligon',k1t:'solid',k0t:'arsir'}}
+function kodeBlock(){const host=document.getElementById('sdHost'),SD=SDm();if(!host||!SD)return;
+ let box=document.getElementById('sdKode');if(!box){box=document.createElement('div');box.id='sdKode';box.className='kd-box';box.setAttribute('aria-live','polite');host.appendChild(box)}
+ const r=SD.getRange(),on=!!(r.from||r.to),rl=on?SD.fmtRange(r.from,r.to):'Semua tanggal';
+ const K=window.Kegiatan||{},it=K.item||null;
+ const shown=KD_DATED.filter(id=>A.st[id]&&A.st[id].added);
+ let s1=0;const rows=shown.map(id=>{const c=kdCount(id);if(!c)return '';s1+=c.n1;
+  return `<tr data-kd="${id}"><th scope="row">${esc(KD_NAME[id]||id)}</th><td class="kd1${c.n1?'':' kd-z'}">${c.sw1}<b>${nf(c.n1,0)}</b></td><td class="kd0${c.n0?'':' kd-z'}">${c.sw0}<b>${nf(c.n0,0)}</b></td></tr>`}).join('');
+ const fixed=KD_FIXED.filter(id=>A.st[id]&&A.st[id].added).map(id=>dispName(LAY[id]).replace(/\s*\(.*\)$/,''));
+ const last=K.P&&K.P.meta&&K.P.meta.tanggal_data;
+ let none='';
+ if(on&&shown.length&&s1===0){let jump='';if(last&&window.DateRange){const wd=DateRange.weekdayMon0(last),f=DateRange.addDays(last,-wd),t=DateRange.addDays(f,6);
+   if(!(r.from===f&&r.to===t))jump=`<button type="button" class="kd-jump" data-from="${f}" data-to="${t}">Lihat minggu data terakhir (${esc(SD.fmtRange(f,t))})</button>`}
+  none=`<div class="kd-none">Tidak ada pekerjaan bertanggal di <b>${esc(rl)}</b>, jadi semua fitur kode 0.${last?` Data terakhir: <b>${esc(SD.fmtDate(last))}</b>.`:''} ${jump}</div>`}
+ const html=`<div class="kd-hd"><span class="kd-rg">${on?'Rentang terpilih':'Tanpa rentang'}: <b>${esc(rl)}</b></span>${it?`<span class="kd-it">Item: <b>${esc(it.label||it.key)}</b></span>`:''}</div>`+
+  `<div class="kd-def"><span class="kd-tag k1">kode 1</span> dalam rentang — tersorot (solid / titik penuh / biru) <span class="kd-tag k0">kode 0</span> di luar rentang &amp; tanpa tanggal — tetap tampil, tidak tersorot (arsir / cincin / hitam)</div>`+
+  (rows?`<table class="kd-t"><thead><tr><th>Layer</th><th>Kode 1</th><th>Kode 0</th></tr></thead><tbody>${rows}</tbody></table>`:`<div class="kd-note">Nyalakan layer progres bertanggal untuk melihat kode 1 / kode 0.</div>`)+
+  none+(fixed.length?`<div class="kd-note">Tanpa tanggal (simbologi tetap, bukan kode 1/0): ${esc(fixed.join(', '))}.</div>`:'');
+ if(box.dataset.h!==html){box.innerHTML=html;box.dataset.h=html}}
+function kdBadge(k){return `<em class="kd-tag k${k}" title="${k?'kode 1 · dalam rentang tanggal terpilih (tersorot)':'kode 0 · di luar rentang / tanpa tanggal (tidak tersorot)'}">kode ${k}</em>`}
+function lgClassRow(id,r,d){
+ if(r.sd){const k=r.sd.kind==='solid'?1:0,SD=SDm();let sd=r.sd;
+  let h=SD.legendRowHtml(sd,d);
+  if(LAY[id]&&LAY[id].kind==='pts'){const c=r.sd.color,W=26,H=14,sw=svgW(k?dotSvg(c,SDm()._shade(c,.45),W,H):ringSvg(c,W,H),W,H);h=h.replace(/<i class="lg-sw">[\s\S]*?<\/i>/,()=>`<i class="lg-sw">${sw}</i>`)}
+  return h.replace(/<\/div>$/,()=>kdBadge(k)+'</div>')}
+ if(r.k!=null)return `<div class="lg-row lg-cr kd-row${r.n?'':' sd-zero'}" data-kode="${r.k}" title="${esc(nf(r.n||0,0)+' titik')}" style="--d:${d}"><i class="lg-sw">${swatchClass(id,r.c)}</i><span>${esc(r.label)}</span>${kdBadge(r.k)}</div>`;
+ return `<div class="lg-row lg-cr" style="--d:${d}"><i class="lg-sw">${swatchClass(id,r.c)}</i><span>${esc(r.label)}</span></div>`}
+function legend(){const host=document.getElementById('lgAtlas');if(!host)return;try{kodeBlock()}catch(e){console.error('kodeBlock',e)}
  const tools=`<div class="lg-tools"><button type="button" class="lg-all" data-lg="all">Tampilkan semua</button><button type="button" class="lg-all lg-off" data-lg="none">Matikan semua</button></div>`;
  const parts=[];C.tree.forEach(top=>legendNode(top,0,parts));
  host.innerHTML=tools+parts.join('');host.hidden=false;
@@ -238,6 +323,7 @@ function legend(){const host=document.getElementById('lgAtlas');if(!host)return;
 }
 function bindLegend(lg){
  lg.addEventListener('click',e=>{
+  const kj=e.target.closest('.kd-jump');if(kj){e.preventDefault();e.stopPropagation();if(window.DateRange)DateRange.setRange({from:kj.dataset.from,to:kj.dataset.to},{preset:'kustom',force:true});return}
   const z=e.target.closest('[data-z]');if(z){e.preventDefault();e.stopPropagation();if(z.dataset.z==='l')zoomToLayer(z.dataset.zv);else if(z.dataset.z==='g')zoomToGroup(+z.dataset.zv);return}
   const all=e.target.closest('[data-lg]');if(all){e.preventDefault();e.stopPropagation();all.dataset.lg==='all'?showAll():hideAll();document.dispatchEvent(new CustomEvent('atlas:userAll',{detail:{on:all.dataset.lg==='all'}}));legend();return}
   const b=e.target.closest('[data-lk]');if(!b||b.disabled)return;
@@ -320,10 +406,9 @@ const PtLayer=window.L.Layer.extend({
   const sz=sy.w*SC,px=Math.ceil(sz*dpr*3),svg=sy.svg.replace(/width="[^"]*" height="[^"]*"/,`width="${px}" height="${px}"`),im=new Image(),o={cv:im,w:sz,h:sz,ready:false};
   im.onload=()=>{o.ready=true;this.redraw()};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);return o},
  _hatchSprite(c){const sy=c.sym;if(!sy)return null;if(sy.t!=='c')return this._sprite(c);
-  const dpr=Math.min(window.devicePixelRatio||1,2),d=(sy.r*2+sy.w)*SC+1.5,cv=document.createElement('canvas');cv.width=cv.height=Math.ceil(d*dpr);const g=cv.getContext('2d');g.scale(dpr,dpr);
-  g.save();g.beginPath();g.arc(d/2,d/2,sy.r*SC,0,7);g.clip();g.strokeStyle=sy.f;g.lineWidth=Math.max(.8,sy.w*SC);const gap=2.1;
-  for(let x=-d;x<d*2;x+=gap){g.beginPath();g.moveTo(x,0);g.lineTo(x+d,d);g.stroke()}
-  g.restore();g.beginPath();g.arc(d/2,d/2,sy.r*SC,0,7);g.lineWidth=Math.max(sy.w*SC,.5);g.strokeStyle=sy.s;g.stroke();return{cv,w:d,h:d,ready:true}},
+  // v10r3: kode 0 = cincin (donut ring) seperti legenda ArcGIS "… (Hingga …)"; kode 1 = titik penuh
+  const dpr=Math.min(window.devicePixelRatio||1,2),R=Math.max(sy.r*SC,1.6),lw=Math.max(.9,R*.5),d=R*2+lw+1.5,cv=document.createElement('canvas');cv.width=cv.height=Math.ceil(d*dpr);const g=cv.getContext('2d');g.scale(dpr,dpr);
+  g.beginPath();g.arc(d/2,d/2,R-lw/2,0,7);g.lineWidth=lw;g.strokeStyle=sy.f;g.stroke();return{cv,w:d,h:d,ready:true}},
  onAdd(m){const c=this._c=document.createElement('canvas');c.className='atl-pc';c.style.cssText='position:absolute;pointer-events:none';m.getPane(pane(this.Lc)).appendChild(c);
   m.on('moveend resize zoomend',this._draw,this);m.on('zoomstart',this._hide,this);this._draw()},
  onRemove(m){m.off('moveend resize zoomend',this._draw,this);m.off('zoomstart',this._hide,this);this._c.remove()},
@@ -353,7 +438,7 @@ function assignDateStyle(L,P){const SD=SDm();if(!P)return;if(!SD||!SD.handles(L.
  for(let i=0;i<P.n;i++){const props={Name:val(nameCol,i),Tanggal:val(dateCol,i)};const j=SD.jenisOf(L.id,props);
   if(!j||j.noDate){sd[i]=2;continue}const b=SD.bucket(L.id,props);sd[i]=(!b||b!=='in')?0:1}
  P.sd=sd}
-A.refreshPointSymbology=function(){Object.keys(A.st).forEach(id=>{const s=A.st[id],L=LAY[id];if(!s||!s.pts||!L||L.fmt!=='pts')return;assignDateStyle(L,s.pts);if(s.layer&&s.layer.redraw)s.layer.redraw()});scheduleLegend()};
+A.refreshPointSymbology=function(){Object.keys(A.st).forEach(id=>{const s=A.st[id],L=LAY[id];if(!s||!s.pts||!L||L.fmt!=='pts')return;assignDateStyle(L,s.pts);if(L.kode)assignCls(L,s.pts,s.flt);if(s.layer&&s.layer.redraw)s.layer.redraw()});scheduleLegend()};
 A.setPointFilter=(id,fn)=>{const s=A.st[id],L=LAY[id];s.flt=fn;if(s.pts){assignCls(L,s.pts,fn);s.layer.redraw()}};
 // ---------------- tabel atribut (popup identify) ----------------
 const HIDE_F=new Set(['lp','style_key']);
@@ -542,8 +627,8 @@ A.init=function(o){
  A._baseMode=o.baseMode||'';A.ctl=buildControl(o.bases||{});A.ctl.addTo(map);A.ctl.addOverlay=addOverlay;
  const ch=document.createElement('div');ch.id='atlLoad';ch.className='atl-load';ch.hidden=true;ch.setAttribute('role','status');ch.innerHTML='<span class="atl-spin on"></span><span id="atlLoadTx"></span>';map.getContainer().appendChild(ch);
  legendInit();map.on('moveend zoomend resize',scheduleLabels);map.on('zoomstart',()=>{if(lblPane)lblPane.textContent=''});map.on('click',identify);map.on('resize',fit);
- // yang paling berat (Jalan Lokal / Sungai) dimuat paling akhir agar peta & dashboard tampil lebih dulu
- const late=new Set(['jalan_lokal','sungai_ln_50k']);const first=C.order.filter(i=>!late.has(i)),last=C.order.filter(i=>late.has(i));
+ // v10r3: Jalan Lokal & SUNGAI_LN_50K dihapus; tidak ada lagi layer berat yang ditunda
+ const late=new Set([]);const first=C.order.filter(i=>!late.has(i)),last=C.order.filter(i=>late.has(i));
  first.forEach(apply);setTimeout(()=>last.forEach(apply),60);
  if(window.UiState&&UiState.hook)UiState.hook();
  return A.ctl};

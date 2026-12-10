@@ -168,8 +168,8 @@ function updateLabels(box){
   const sum=box.querySelector('.sd-sum, #sdSum, .dr-sum');
   if(sum){
     sum.textContent=state.from||state.to
-      ?('Rentang: '+fmtRange(state.from,state.to)+' \u2014 di luar rentang diarsir')
-      :'Tanpa rentang tanggal: semua fitur diarsir';
+      ?('Rentang: '+fmtRange(state.from,state.to)+' \u2014 dalam rentang = kode 1 (tersorot), di luar rentang = kode 0 (diarsir)')
+      :'Tanpa rentang tanggal: semua fitur kode 0 (diarsir). Pilih rentang untuk menyorot (kode 1).';
   }
   const pop=box.querySelector('.dr-pop');
   if(pop){pop.hidden=!show;box.classList.toggle('is-open',show)}
