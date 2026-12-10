@@ -239,7 +239,7 @@ function legend(){const host=document.getElementById('lgAtlas');if(!host)return;
 function bindLegend(lg){
  lg.addEventListener('click',e=>{
   const z=e.target.closest('[data-z]');if(z){e.preventDefault();e.stopPropagation();if(z.dataset.z==='l')zoomToLayer(z.dataset.zv);else if(z.dataset.z==='g')zoomToGroup(+z.dataset.zv);return}
-  const all=e.target.closest('[data-lg]');if(all){e.preventDefault();e.stopPropagation();all.dataset.lg==='all'?showAll():hideAll();userEv(Object.keys(A.st),all.dataset.lg==='all');legend();return}
+  const all=e.target.closest('[data-lg]');if(all){e.preventDefault();e.stopPropagation();all.dataset.lg==='all'?showAll():hideAll();document.dispatchEvent(new CustomEvent('atlas:userAll',{detail:{on:all.dataset.lg==='all'}}));legend();return}
   const b=e.target.closest('[data-lk]');if(!b||b.disabled)return;
   if(e.target.closest('input,label,.lg-op,.lg-zbtn'))return;
   const k=b.dataset.lk;lgState[k]=!(lgState[k]!=null?lgState[k]:(k[0]==='l'?false:!mobile()));legend()});
