@@ -4,7 +4,7 @@
 const C=()=>window.BASEMAP_CFG||{};
 const KEY=()=>C().storeKey||'dnp_v7_basemap';
 const MZ=()=>C().mapMaxZoom||21;
-const IDS=['esri','google','wayback','eox','drone'];
+const IDS=['drone','esri','google','wayback','eox'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const tglLab=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d);return m?`${+m[3]} ${BLN[+m[2]-1]} ${m[1]}`:d};
@@ -114,11 +114,11 @@ function panelHtml(){
   </button>
   <div id="bmPanel" class="bm-panel" hidden>
     <div class="bm-h">Citra dasar</div>
+    ${cfg.drone?item('drone',cfg.drone.label,`<small class="bm-note">Foto drone kebun (s/d zoom ${cfg.drone.maxNativeZoom}); di luar area foto: Esri.</small>`):''}
     ${item('esri',cfg.esri.label)}
     ${item('google',cfg.google.label,gNote)}
     ${item('wayback',cfg.wayback.label,`<select id="bmWayback" class="bm-sel" aria-label="Rilis Wayback">${opt}</select>`)}
     ${item('eox',cfg.eox.label)}
-    ${cfg.drone?item('drone',cfg.drone.label,`<small class="bm-note">Foto drone kebun (s/d zoom ${cfg.drone.maxNativeZoom}); di luar area foto: Esri.</small>`):''}
   </div>`;
 }
 

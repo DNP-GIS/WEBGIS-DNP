@@ -3,7 +3,7 @@ const codeLbl=c=>c==null||c===''?'–':String(c);
 // Dasar target persen LC & Rumpukan: 'batas_kebun' (keputusan pemilik) atau 'status_lahan' (union Status Lahan DNP) - ubah HANYA konstanta ini
 const TARGET_BASIS='batas_kebun';
 const BATAS_COLOR='#333333',BLOK_COLOR='#555555';
-const VER='202612101100';
+const VER='202612110900';
 const DATA_URL='data/land_clearing.geojson?v='+VER;
 const BATAS_URL='data/batas_kebun.geojson?v='+VER;
 const BLOK_URL='data/blok_sawit.geojson?v='+VER;
@@ -65,7 +65,7 @@ function render(){const fs=filtered();
  window.KPIV=Object.assign(window.KPIV||{},{tot,n:fs.length,N:data.features.length,nAct:nAll,cur,pct,batasHa,din:kin,dout:kout,wk:w});fillKpi();
  if($('fCount')){$('fCount').hidden=!nAll;$('fCount').textContent=nAll+' aktif'}
  window.RENDERED=fs.length;window.TOTAL=tot;
- if(window.Analytics)Analytics.update(fs)}
+ if(window.Analytics){const R=dateR();Analytics.update(fs,(R.from||R.to)?mapFiltered().filter(f=>{const t=f.properties.Tanggal||'';return !R.to||!t||t<=R.to}):null)}}
 let batasHa=0;
 function fillKpi(){const K=window.KPIV,A=window.Analytics;if(!K)return;const set=(id,t)=>{const e=$(id);if(e)e.textContent=t};
  set('kTot',fmt(K.tot));set('kTotS',K.nAct?`Terfilter · ${K.n} dari ${K.N} poligon`:`${K.n} poligon · Σ kolom Luas`);if($('kTotS'))$('kTotS').classList.toggle('flt',!!K.nAct);

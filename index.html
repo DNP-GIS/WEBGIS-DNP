@@ -6,8 +6,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
-<link rel="stylesheet" href="style.css?v=202612101100">
-<link rel="stylesheet" href="style_v5.css?v=202612101100"><link rel="stylesheet" href="css/symbology_date.css?v=202612101100"><link rel="stylesheet" href="css/daterange.css?v=202612101100"><link rel="stylesheet" href="css/ui8.css?v=202612101100"></head><body class="locked ui8">
+<link rel="stylesheet" href="style.css?v=202612110900">
+<link rel="stylesheet" href="style_v5.css?v=202612110900"><link rel="stylesheet" href="css/symbology_date.css?v=202612110900"><link rel="stylesheet" href="css/daterange.css?v=202612110900"><link rel="stylesheet" href="css/ui8.css?v=202612110900"><link rel="stylesheet" href="css/laporan.css?v=202612110900"></head><body class="locked ui8">
 <main id="login" aria-label="Login">
  <div class="lg-wrap"><form id="loginForm" class="lg-card" autocomplete="on" novalidate>
   <div class="lg-logo"><img src="brand/logo_icon.png" alt="Logo PT Dwi Nagarta Palma" width="46" height="46"></div>
@@ -77,15 +77,15 @@
  <div id="dockResize" class="resize-y" title="Geser untuk ubah tinggi panel bawah" role="separator" aria-orientation="horizontal" aria-label="Ubah tinggi panel bawah"></div>
  <div class="dock-bar" role="tablist">
   <label class="dk-act"><span>Kegiatan</span><select id="dkAct" aria-label="Kegiatan yang ditampilkan di panel analitik"></select></label>
-  <button class="tab on" role="tab" data-tab="tren">Grafik</button><button class="tab" role="tab" data-tab="blok">Per blok</button><button class="tab" role="tab" data-tab="prod">Alat &amp; operator</button><button class="tab" role="tab" data-tab="tabel">Tabel data</button><button class="tab" role="tab" data-tab="pb">Semua kegiatan per blok</button>
+  <button class="tab tab-lp" role="tab" data-tab="lap" title="Tabel laporan progres pengerjaan sesuai rentang tanggal terpilih (format laporan mingguan)">Laporan progres</button><button class="tab on" role="tab" data-tab="tren">Grafik</button><button class="tab" role="tab" data-tab="blok">Per blok</button><button class="tab" role="tab" data-tab="prod">Alat &amp; operator</button><button class="tab" role="tab" data-tab="tabel">Tabel data</button><button class="tab" role="tab" data-tab="pb">Semua kegiatan per blok</button>
   <span class="dock-sp"></span><span class="dock-hint" id="dockHint"></span>
   <button id="dockMax" class="dock-tg" type="button" title="Perbesar panel bawah" aria-pressed="false" aria-label="Perbesar panel bawah"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button id="dockToggle" class="dock-tg" aria-expanded="true" title="Tampilkan / sembunyikan analitik" aria-label="Analitik"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
  </div>
- <div class="dock-body"><div class="pane on" id="p-tren" role="tabpanel"></div><div class="pane" id="p-blok" role="tabpanel"></div><div class="pane" id="p-prod" role="tabpanel"></div><div class="pane" id="p-tabel" role="tabpanel"></div><div class="pane" id="p-pb" role="tabpanel"></div></div>
+ <div class="dock-body"><div class="pane on" id="p-tren" role="tabpanel"></div><div class="pane" id="p-blok" role="tabpanel"></div><div class="pane" id="p-prod" role="tabpanel"></div><div class="pane" id="p-tabel" role="tabpanel"></div><div class="pane" id="p-pb" role="tabpanel"></div><div class="pane" id="p-lap" role="tabpanel" aria-label="Laporan progres"></div></div>
 </section>
 <footer id="statusbar"><span class="copy">© 2026 PT Dwi Nagarta Palma · Data: Divisi GIS</span><span class="coords"><span id="cLL">Lat –, Lng –</span><span id="cUTM"></span><span id="cZ"></span></span></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
-<script src="vendor/proj4.js?v=202612101100"></script>
+<script src="vendor/proj4.js?v=202612110900"></script>
 <script src="https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js" integrity="sha384-2gzcIyrtB96QDjrxsFcJ1O461CWiXJ8fiHgIkJLwTgy4WTktHXTOXt4dviXz9Y5Q" crossorigin="anonymous"></script>
-<script src="login.js?v=202612101100"></script></body></html>
+<script src="login.js?v=202612110900"></script></body></html>

@@ -80,7 +80,7 @@ function buildLayer(L,data){
  }
  return g}
 // ---------------- label ----------------
-const PRIO=['blok_kebun','bm_semipermanent_kebunspartan','bm_semi_permanent','titik_bm_blok_spartan','up_land_low_land','batas_desa'];
+const PRIO=['blok_kebun','bm_semipermanent_kebunspartan','bm_semi_permanent','titik_bm_blok_spartan','batas_desa'];
 const LBL={};let lblPane=null,lblTimer=0;const mc=document.createElement('canvas').getContext('2d');
 const haloCss=h=>{if(!h)return'none';const w=h.px,c=h.color,o=[];[-w,0,w].forEach(x=>[-w,0,w].forEach(y=>{if(x||y)o.push(`${x}px ${y}px 0 ${c}`)}));return o.join(',')};
 const fontStack="Tahoma,'DejaVu Sans',Verdana,sans-serif";
@@ -184,7 +184,7 @@ function fit(){if(ctlEl&&ctlEl.classList.contains('leaflet-control-layers-expand
 function addOverlay(layer,name){A.ops.push({layer,name});refreshOps();layer.on&&layer.on('add remove',refreshOps)}
 // ---------------- legenda ----------------
 function mobile(){return window.matchMedia('(max-width:760px)').matches}
-const lgState={};   // kunci -> true (terbuka)
+const lgState={'g:03 REFERENCE DATA':true,'g:Benchmark':true};   // v10r4: grup Benchmark (termasuk Titik BM Blok Spartan) tampil terbuka di legenda   // kunci -> true (terbuka)
 const LG_STORE='dnp_v6_legend';
 let lgTimer=0,lgSaveT=0;
 function scheduleLegend(){clearTimeout(lgTimer);lgTimer=setTimeout(legend,30)}
@@ -250,11 +250,11 @@ function legendClassRows(id){const L=LAY[id];
    if(P&&!(n1+n0))return;if(on&&c1)out.push({label:`${n} ${lab}`,c:c1,k:1,n:n1});if(c0)out.push({label:on?`${n} di luar rentang`:n,c:c0,k:0,n:n0})});
   return out}
  if(L.p17)return L.render==='simple'?[]:L.classes.filter(c=>c.drawn&&c.n>0).map(c=>({label:c.label,c}));
- if(L.id==='genangan_air')return L.classes.filter(c=>c.drawn&&c.n>0).map(c=>({label:c.key==='default'?'Semua nilai lain':'Luas '+nf(+c.key,0)+' m²',c}));
  if(L.render==='unique_value'||L.render==='unique')return L.classes.filter(c=>c.drawn).map(c=>({label:c.label,c}));
  return []}
 function swatchClass(id,c){const L=LAY[id];if(L.kind==='pts')return `<svg class="atl-sw" width="24" height="12" viewBox="0 0 24 12" aria-hidden="true">${ptSw(c.sym,24,12)}</svg>`;if(L.kind!=='poly')return swatch(id);const s=c.leaflet,w=24,h=12;const op=(!L.opFill&&L.op<1)?` opacity="${L.op}"`:'';
  return `<svg class="atl-sw" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"${op}><rect x=".8" y=".8" width="${w-1.6}" height="${h-1.6}" rx="1.5" fill="${s.fillOpacity>0?s.fillColor:'none'}"${s.fillOpacity>0&&s.fillOpacity<1?` fill-opacity="${s.fillOpacity}"`:''} stroke="${s.color}" stroke-width="${Math.min(Math.max(s.weight,.8),2.4)}"/></svg>`}
+A.swatchClass=swatchClass;A.ptSw=ptSw;
 function hasSlider(L){return L&&(L.kind==='poly'||L.kind==='line')}
 function opSlider(id){const L=LAY[id],v=Math.round((L.op==null?1:L.op)*100);
  return hasSlider(L)?`<input type="range" class="lg-op" data-op="${id}" min="0" max="100" step="1" value="${v}" aria-label="Opasitas ${esc(dispName(L))}" title="Opasitas ${v}%">`:''}
@@ -457,10 +457,8 @@ const AREA_SOURCE={
   blok_kebun:{field:'Shape_Area',unit:'m2'},
   stage_1:{field:'Luas',unit:'ha'},stage_2:{field:'Luas',unit:'ha'},stage_3:{field:'Luas',unit:'ha'},stage_4:{field:'Luas',unit:'ha'},
   boundary_pkkpr_8_602ha:{field:'LUAS',unit:'ha'},
-  up_land_low_land:{field:'Shape_Area',unit:'m2'},
+  pkkpr_terbaru:{field:'Luas_ha',unit:'ha'},
   boundary_banjir:{field:'Luas_1',unit:'ha'},
-  genangan_air:{field:'Shape_Area',unit:'m2'},
-  boundary_banjir_kunang:{field:'No_1',unit:'ha'},
   jalan_maintenance:{field:'LuasHa',unit:'ha'},
   jalan_realisasi:{field:'Shape_Area',unit:'m2'},
   jalan_rencana:{field:'Shape_Area',unit:'m2'},

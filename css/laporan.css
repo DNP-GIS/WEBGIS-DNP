@@ -1,0 +1,74 @@
+/* v10r4 PREVIEW: tab "Laporan progres" (format laporan progres mingguan DNP) */
+#dock .tab.tab-lp{position:relative;font-weight:800}
+body.ui8 #dock .tab.tab-lp:not(.on){background:linear-gradient(135deg,#f6e7b8,#eed28a);color:#5a4210;box-shadow:inset 0 0 0 1px rgba(160,115,20,.35)}
+body.ui8 #dock .tab.tab-lp.on{background:linear-gradient(135deg,#b8871b,#8a6410);color:#fff}
+#p-lap{overflow:auto;-webkit-overflow-scrolling:touch}
+.lp-wrap{display:flex;flex-direction:column;gap:10px;padding:2px 2px 12px;min-width:0}
+.lp-pills{display:flex;flex-wrap:wrap;align-items:center;gap:6px;position:sticky;top:0;z-index:3;padding:6px 2px;background:linear-gradient(var(--gl,#f6f8f1) 80%,rgba(246,248,241,0))}
+.lp-pill{border:1px solid rgba(79,107,51,.35);background:#fff;color:#344a25;border-radius:999px;padding:5px 12px;font:700 12px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.lp-pill:hover{border-color:#4f6b33;background:#f3f6ea}
+.lp-pill.on{background:#4f6b33;border-color:#4f6b33;color:#fff}
+.lp-pill:focus-visible,.lp-tools .btn-mini:focus-visible{outline:2px solid #b8871b;outline-offset:2px}
+.lp-sp{flex:1}
+.lp-list{display:flex;flex-direction:column;gap:14px;min-width:0}
+.lp-card{background:#fffdf6;border:1px solid #e6dcc0;border-radius:14px;box-shadow:0 2px 10px rgba(60,50,20,.07);padding:12px 14px 10px;min-width:0}
+.lp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.lp-ttl{min-width:0}
+.lp-ttl h3{margin:0;font:800 13.5px/1.25 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:.5px;color:#24341b}
+.lp-per{margin-top:3px;font-size:12px;color:#6b5a2c;font-weight:600;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lp-fb{display:inline-block;background:#24341b;color:#f3f6ec;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
+.lp-tools{display:flex;gap:6px;flex-wrap:wrap}
+.lp-tools .btn-mini.ok{background:#2f7d32;border-color:#2f7d32;color:#fff}
+.lp-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #d9c99a;border-radius:10px;background:#fff;max-width:100%}
+.lp-tbl{border-collapse:collapse;width:100%;min-width:640px;font:500 12.5px/1.35 'Plus Jakarta Sans',system-ui,sans-serif;color:#1f2a18;font-variant-numeric:tabular-nums}
+.lp-tbl.lp-count,.lp-tbl.lp-status,.lp-tbl.lp-all{min-width:440px}
+.lp-scroll{width:fit-content}
+.lp-tbl.lp-status,.lp-tbl.lp-count{width:auto;min-width:560px}
+.lp-tbl.lp-status td.n,.lp-tbl.lp-count td.n{min-width:96px}
+.lp-tbl th{background:linear-gradient(#f4d98c,#ecc965);color:#3d2c06;font-weight:800;font-size:11.5px;text-align:center;vertical-align:middle;padding:7px 8px;border:1px solid #c9a647;white-space:normal;line-height:1.25}
+.lp-tbl td{padding:6px 8px;border:1px solid #e3d7b5;white-space:nowrap}
+.lp-tbl td.n{text-align:right}
+.lp-tbl td:first-child{text-align:center;color:#6b5a2c;width:38px}
+.lp-tbl td.nm{font-weight:700;white-space:nowrap}
+.lp-tbl tbody tr:nth-child(even) td{background:#fcf8ec}
+.lp-tbl tbody tr.has-t td.nm{color:#24341b}
+.lp-tbl tfoot td{background:#f4e6bd;font-weight:800;border-top:2px solid #c9a647}
+.lp-notes{margin:9px 2px 0;font-size:12.5px;color:#24341b;line-height:1.45}
+.lp-notes p{margin:0 0 3px}
+.lp-notes .lp-ni{font-weight:700}
+.lp-notes ol{margin:2px 0 4px;padding-left:22px}
+.lp-notes .lp-nt{color:#6b5a2c;font-style:italic}
+.lp-notes .lp-nh{color:#6b5a2c}
+.lp-und{margin:4px 2px 0;font-size:11.5px;color:#7a5b12}
+.lp-cap{margin:6px 2px 0;font-size:11px;color:#6d7466;line-height:1.4}
+.lp-load{padding:14px}
+@media (max-width:760px){
+ .lp-card{padding:10px 10px 8px;border-radius:12px}
+ .lp-ttl h3{font-size:12.5px}
+ .lp-tbl{font-size:11.5px;min-width:600px}
+ .lp-tbl.lp-count,.lp-tbl.lp-status,.lp-tbl.lp-all{min-width:0;width:100%}
+ .lp-scroll{width:auto}
+ .lp-tbl.lp-status td.n,.lp-tbl.lp-count td.n{min-width:0}
+ .lp-tbl th{font-size:10.5px;padding:6px 5px}
+ .lp-tbl td{padding:5px 6px}
+ .lp-tbl td.nm{white-space:normal;min-width:110px}
+ .lp-pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ .lp-pills::-webkit-scrollbar{display:none}
+ .lp-tools{width:100%}
+ .lp-tools .btn-mini{flex:1;height:34px}
+ .lp-notes{font-size:12px}
+}
+@media print{.lp-tools,.lp-pills{display:none}}
+/* v10r4 fix Per blok kumulatif: kolom penambahan periode ditonjolkan; kolom Blok tetap terlihat saat tabel digeser */
+body.ui8 #dock .lp-add{color:#1f6f2b;font-weight:700}
+body.ui8 #dock #p-blok .dt tbody td:first-child,body.ui8 #dock #p-pb .dt tbody td:first-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 #e5e8df}
+body.ui8 #dock #p-blok .dt tfoot td:first-child,body.ui8 #dock #p-pb .dt tfoot td:first-child{position:sticky;left:0;z-index:2;background:#eef1e8;box-shadow:1px 0 0 #e5e8df}
+body.ui8 #dock #p-blok .dt thead th:first-child,body.ui8 #dock #p-pb .dt thead th:first-child{left:0;z-index:7}
+body.ui8 #dock .rng-note{font-size:12.5px}
+
+/* v10r4 (Pak Dwi 15:28): swatch item STO = simbol peta (bentuk + warna) */
+.it-sym{display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;border-radius:0!important;vertical-align:middle;line-height:0}
+.it-dot.it-sym{width:16px;height:16px}
+.dk-items button i.it-sym{width:14px;height:14px;border-radius:0}
+.it-sym svg{width:100%;height:100%;display:block;overflow:visible}
+.legend-ln i.it-sym{display:inline-flex;width:14px;height:14px;background:transparent}

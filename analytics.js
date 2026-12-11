@@ -48,25 +48,29 @@ A.init=function(o){
   A.blocks.forEach(b=>{if(!bbHit(l.bb,b.bb))return;const I=clip('intersection',l.M,b.M);if(areaM2(I)<0.5)return;l.inter[b.i]=I;l.interB[b.i]=clip('intersection',I,A.batasM)})});
  A.initMs=Math.round(performance.now()-t0);
  Vault.getJSON('data/tanam_ringkas.json').then(j=>{A.tanam=j;if(A.tab==='tanam')renderTab()}).catch(e=>console.warn('ringkasan tanam gagal',e));
- A.ready=true;if(A.pending){A.update(A.pending);A.pending=null}
+ A.ready=true;if(A.pending){A.update(A.pending,A.pendingC);A.pending=null}
 };
 
 // ---------- Update setiap filter berubah ----------
-A.update=function(fs){
- if(!A.ready){A.pending=fs;return}
- A.fs=fs;clearHL(true);
- const key=fs.map(f=>f.properties.OBJECTID).sort((a,b)=>a-b).join(',');
- if(A.key!==key){A.key=key;computeBlocks(fs)}
+A.update=function(fs,fc){
+ if(!A.ready){A.pending=fs;A.pendingC=fc;return}
+ A.fs=fs;A.fsCum=fc||fs;clearHL(true);
+ const R=window.DateRange?DateRange.getRange():{},dm=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'';
+ A.periodOn=fc?{from:R.from||'',to:R.to||'',rl:(R.from?dm(R.from):'awal')+' – '+(R.to?dm(R.to):'akhir data'),end:R.to?dm(R.to):'akhir data'}:null;
+ const ids=x=>x.map(f=>f.properties.OBJECTID).sort((a,b)=>a-b).join(',');
+ const key=ids(A.fsCum)+'#'+(fc?ids(fs):'');
+ if(A.key!==key){A.key=key;computeBlocks(A.fsCum,fc?fs:null)}
  renderKPI(fs);renderTab();
 };
-function computeBlocks(fs){
- const ls=fs.map(f=>A.byId[f.properties.OBJECTID]);
+function computeBlocks(fs,fsP){
+ const ls=fs.map(f=>A.byId[f.properties.OBJECTID]),lsP=fsP?fsP.map(f=>A.byId[f.properties.OBJECTID]):null;
  const rows=A.blocks.map(b=>{
   const I=ls.filter(l=>l.inter[b.i]).map(l=>l.inter[b.i]),IB=ls.filter(l=>l.interB[b.i]).map(l=>l.interB[b.i]);
   const lc=ha(unionOf(I)),lcB=ha(unionOf(IB));
-  return{i:b.i,no:b.no,label:b.label,name:b.name,luas:b.luas,inBatas:b.inBatas,lc,lcB,pct:b.luas?lc/b.luas*100:0,pctB:b.inBatas?lcB/b.inBatas*100:0,sisaB:Math.max(b.inBatas-lcB,0)}});
+  const lcP=lsP?ha(unionOf(lsP.filter(l=>l.inter[b.i]).map(l=>l.inter[b.i]))):null;
+  return{i:b.i,no:b.no,label:b.label,name:b.name,luas:b.luas,inBatas:b.inBatas,lc,lcB,lcP,pct:b.luas?lc/b.luas*100:0,pctB:b.inBatas?lcB/b.inBatas*100:0,sisaB:Math.max(b.inBatas-lcB,0)}});
  const lcBatas=ha(unionOf(ls.map(l=>l.lcB).filter(m=>m.length)));
- A.rows=rows;A.tot={lcUnion:ha(unionOf(ls.map(l=>l.M))),lcBatas,sisa:Math.max(A.batasM2/1e4-lcBatas,0),lcBlok:sum(rows,r=>r.lc),sumLuas:sum(fs,f=>f.properties.Luas)};
+ A.rows=rows;A.tot={lcUnion:ha(unionOf(ls.map(l=>l.M))),lcBatas,sisa:Math.max(A.batasM2/1e4-lcBatas,0),lcBlok:sum(rows,r=>r.lc),sumLuas:sum(fs,f=>f.properties.Luas),pLuas:fsP?sum(fsP,f=>f.properties.Luas):null,pBlok:fsP?sum(rows,r=>r.lcP||0):null};
  if(A.colorBlok)applyChoropleth();
 }
 
@@ -203,14 +207,16 @@ const BCOLS=[
  {k:'pct',t:'% LC / blok',num:true,h:r=>`<span class="pb"><i style="width:${Math.min(r.pct,100)}%"></i></span><b>${pctS(r.pct)}</b>`},
  {k:'pctB',t:'% LC / dlm batas',num:true,f:r=>r.inBatas>0.05?pctS(r.pctB):'–'},
  {k:'sisaB',t:'Sisa dlm batas (ha)',num:true,f:r=>fmt(r.sisaB)}];
+function blokCols(){const P=A.periodOn;if(!P)return BCOLS;const c=BCOLS.map(x=>x.k==='lc'?Object.assign({},x,{t:`LC s.d. ${P.end} (ha)`}):x.k==='pct'?Object.assign({},x,{t:`% LC / blok s.d. ${P.end}`}):x.k==='sisaB'?Object.assign({},x,{t:`Sisa dlm batas s.d. ${P.end} (ha)`}):x);
+ c.splice(1,0,{k:'lcP',t:`Penambahan ${P.rl} (ha)`,num:true,sv:r=>r.lcP||0,h:r=>r.lcP>0.0005?`<b class="lp-add">${fmt(r.lcP)}</b>`:'<span class="dash">–</span>'});return c}
 function visibleBlocks(){return A.rows.filter(r=>A.showBlokAll||r.lc>0.0005||r.inBatas>0.05).map((r,i)=>(r._i=i,r))}
 function renderBlok(){
- const pane=$('p-blok'),all=A.rows,rows=sortRows(visibleBlocks(),A.sort.blok,BCOLS),T=A.tot;
+ const P=A.periodOn,BC=blokCols(),pane=$('p-blok'),all=A.rows,rows=sortRows(visibleBlocks(),A.sort.blok,BC),T=A.tot;
  const fl=sum(rows,r=>r.luas),fi=sum(rows,r=>r.inBatas),fc=sum(rows,r=>r.lc),fs_=sum(rows,r=>r.sisaB),fcb=sum(rows,r=>r.lcB);
- const foot=`<tr><td><b>Total (${rows.length} blok)</b></td><td class="n">${fmt(fl)}</td><td class="n">${fmt(fi)}</td><td class="n">${fmt(fc)}</td><td class="n"><b>${fl?pctS(fc/fl*100):'–'}</b></td><td class="n">${fi?pctS(fcb/fi*100):'–'}</td><td class="n">${fmt(fs_)}</td></tr>`;
+ const foot=`<tr><td><b>Total (${rows.length} blok)</b></td>${P?`<td class="n"><b>${fmt(sum(rows,r=>r.lcP||0))}</b></td>`:''}<td class="n">${fmt(fl)}</td><td class="n">${fmt(fi)}</td><td class="n">${fmt(fc)}</td><td class="n"><b>${fl?pctS(fc/fl*100):'–'}</b></td><td class="n">${fi?pctS(fcb/fi*100):'–'}</td><td class="n">${fmt(fs_)}</td></tr>`;
  const pctBatas=A.batasM2?T.lcBatas/(A.batasM2/1e4)*100:0;
- pane.innerHTML=`<div class="two-col wide-left"><div class="card"><div class="card-h"><h4>Land Clearing per blok <small>(klik baris = zoom &amp; sorot)</small></h4><div class="card-tools"><label class="chk"><input type="checkbox" id="chkBlokAll"${A.showBlokAll?' checked':''}> Semua blok</label><button class="btn-mini" id="csvBlok">⭳ CSV</button></div></div><div class="tscroll">${tableHTML('blok',BCOLS,rows,r=>'blok:'+r.i,foot)}</div></div>
- <div class="card side-card"><div class="card-h"><h4>Ringkasan</h4></div>
+ pane.innerHTML=`<div class="two-col wide-left"><div class="card"><div class="card-h"><h4>Land Clearing per blok${P?' — kumulatif s.d. '+P.end:''} <small>(klik baris = zoom &amp; sorot)</small></h4><div class="card-tools"><label class="chk"><input type="checkbox" id="chkBlokAll"${A.showBlokAll?' checked':''}> Semua blok</label><button class="btn-mini" id="csvBlok">⭳ CSV</button></div></div><div class="tscroll">${tableHTML('blok',BC,rows,r=>'blok:'+r.i,foot)}</div></div>
+ <div class="card side-card"><div class="card-h"><h4>Ringkasan${P?` <small>(kumulatif s.d. ${P.end})</small>`:''}</h4></div>${P?`<div class="mini-kv"><span>Penambahan ${P.rl} (Σ Luas)</span><b>${fmt(T.pLuas||0)} ha</b></div>`:''}
   <div class="mini-kv"><span>Sisa belum LC (batas kebun)</span><b>${fmt(T.sisa)} ha</b></div>
   <div class="mini-kv"><span>LC dalam batas (union)</span><b>${fmt(T.lcBatas)} ha · ${pctS(pctBatas)}</b></div>
   <div class="kpi-prog wide"><div style="width:${Math.min(pctBatas,100)}%"></div></div>
@@ -218,11 +224,11 @@ function renderBlok(){
   <div class="mini-kv"><span>LC di luar semua blok</span><b>${fmt(Math.max(T.lcUnion-T.lcBlok,0))} ha</b></div>
   <label class="chk big"><input type="checkbox" id="chkColor"${A.colorBlok?' checked':''}> Warnai blok di peta menurut % LC</label>
   <div class="ramp"><i></i><span>0%</span><span>50%</span><span>100%</span></div>
-  <div class="foot">% LC / blok = luas gabungan LC (tanpa hitung ganda) ∩ blok ÷ luas blok, dihitung di UTM 48S. <b>Sisa dlm batas</b> = bagian blok yang berada di Batas Kebun dan belum LC. Blok tanpa LC &amp; di luar batas disembunyikan (centang “Semua blok”).</div></div></div>`;
+  <div class="foot">% LC / blok = luas gabungan LC (tanpa hitung ganda) ∩ blok ÷ luas blok, dihitung di UTM 48S. <b>Sisa dlm batas</b> = bagian blok yang berada di Batas Kebun dan belum LC. Blok tanpa LC &amp; di luar batas disembunyikan (centang “Semua blok”).${P?` <b>Mode rentang tanggal:</b> kolom “Penambahan ${P.rl}” = LC bertanggal di dalam rentang; LC, %, dan Sisa = <b>kumulatif s.d. ${P.end}</b> (Tanggal ≤ ${P.end}, termasuk poligon tanpa tanggal).`:''}</div></div></div>`;
  wireSort(pane,'blok');pane.querySelectorAll('tr[data-hl]').forEach(r=>r.onkeydown=rowKeyHandler);
  $('chkBlokAll').onchange=e=>{A.showBlokAll=e.target.checked;renderTab()};
  $('chkColor').onchange=e=>{A.colorBlok=e.target.checked;A.colorBlok?applyChoropleth():resetChoropleth()};
- $('csvBlok').onclick=()=>csv([['Blok','Nama_atribut','No_Blok','Luas_blok_ha','Luas_dlm_batas_ha','LC_ha','Pct_LC_per_blok','LC_dlm_batas_ha','Pct_LC_per_luas_dlm_batas','Sisa_dlm_batas_ha']].concat(rows.map(r=>[r.label,r.name,r.no==null?'':r.no,r.luas.toFixed(4),r.inBatas.toFixed(4),r.lc.toFixed(4),r.pct.toFixed(2),r.lcB.toFixed(4),r.inBatas>0.05?r.pctB.toFixed(2):'',r.sisaB.toFixed(4)])),`progres_blok_${stamp()}.csv`);
+ $('csvBlok').onclick=()=>csv([['Blok','Nama_atribut','No_Blok','Luas_blok_ha','Luas_dlm_batas_ha'].concat(P?['Penambahan_'+P.from+'_'+P.to+'_ha']:[]).concat(['LC_ha','Pct_LC_per_blok','LC_dlm_batas_ha','Pct_LC_per_luas_dlm_batas','Sisa_dlm_batas_ha'])].concat(rows.map(r=>[r.label,r.name,r.no==null?'':r.no,r.luas.toFixed(4),r.inBatas.toFixed(4)].concat(P?[(r.lcP||0).toFixed(4)]:[]).concat([r.lc.toFixed(4),r.pct.toFixed(2),r.lcB.toFixed(4),r.inBatas>0.05?r.pctB.toFixed(2):'',r.sisaB.toFixed(4)]))),`progres_blok_${stamp()}.csv`);
  markSel();
 }
 const ramp=p=>{const a=[232,241,239],b=[4,51,45],t=Math.min(Math.max(p/100,0),1);return'rgb('+a.map((x,i)=>Math.round(x+(b[i]-x)*t)).join(',')+')'};
