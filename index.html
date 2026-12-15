@@ -1,13 +1,13 @@
 <!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://unpkg.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.arcgisonline.com https://*.maptiles.arcgis.com https://*.google.com https://tiles.maps.eox.at; connect-src 'self' https://s3-us-west-2.amazonaws.com; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.arcgisonline.com https://*.maptiles.arcgis.com https://*.google.com https://tiles.maps.eox.at; connect-src 'self' https://s3-us-west-2.amazonaws.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Web GIS Monitoring Kebun Spartan – PT Dwi Nagarta Palma</title>
-<meta name="theme-color" content="#1d2b16"><link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png"><link rel="icon" type="image/png" sizes="64x64" href="brand/favicon.png"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
-<link rel="stylesheet" href="style.css?v=202612110900">
-<link rel="stylesheet" href="style_v5.css?v=202612110900"><link rel="stylesheet" href="css/symbology_date.css?v=202612110900"><link rel="stylesheet" href="css/daterange.css?v=202612110900"><link rel="stylesheet" href="css/ui8.css?v=202612110900"><link rel="stylesheet" href="css/laporan.css?v=202612110900"></head><body class="locked ui8">
+<meta name="theme-color" content="#1d2b16"><link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png"><link rel="icon" type="image/png" sizes="64x64" href="brand/favicon.png"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/PlusJakartaSans-latin-fdb05b.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/leaflet/leaflet.js?v=202612141900" as="script">
+<link rel="stylesheet" href="app.min.css?v=202612141900">
+<link rel="prefetch" href="app.min.js?v=202612141900" as="script">
+</head><body class="locked ui8">
 <main id="login" aria-label="Login">
  <div class="lg-wrap"><form id="loginForm" class="lg-card" autocomplete="on" novalidate>
   <div class="lg-logo"><img src="brand/logo_icon.png" alt="Logo PT Dwi Nagarta Palma" width="46" height="46"></div>
@@ -26,6 +26,7 @@
 <nav id="rail" aria-label="Menu peta">
  <span class="rail-logo"><img src="brand/logo_icon.png" alt="Logo PT Dwi Nagarta Palma" width="30" height="30"></span>
  <button type="button" id="toggle" class="rail-btn" title="Kegiatan & layer" aria-label="Kegiatan & layer" data-tip="Kegiatan & layer" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="rl">Kegiatan</span></button>
+ <button type="button" id="railCari" class="rail-btn" title="Cari kode pokok" aria-label="Cari kode pokok" data-tip="Cari kode pokok"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="rl">Cari</span></button>
  <button type="button" id="railLegend" class="rail-btn" title="Legenda" aria-label="Legenda" data-tip="Legenda" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5h4v4H4zM4 15h4v4H4zM11 7h9M11 17h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="rl">Legenda</span></button>
  <button type="button" id="railDock" class="rail-btn" title="Analitik" aria-label="Analitik" data-tip="Analitik" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 4v16h16M8 14l3-3 3 2 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="rl">Analitik</span></button>
  <button type="button" id="railBm" class="rail-btn" title="Basemap" aria-label="Basemap" data-tip="Basemap" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4L4 6v14l5-2 6 2 5-2V4l-5 2-6-2zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="rl">Basemap</span></button>
@@ -36,7 +37,7 @@
  <button id="logoutBtn" class="rail-btn" type="button" title="Keluar (hapus sesi)" aria-label="Keluar" data-tip="Keluar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="rl">Keluar</span></button>
 </nav>
 <header id="appbar" class="tb glass-d">
- <div class="tb-brand"><b>PT Dwi Nagarta Palma</b></div>
+ <div class="tb-brand"><b><bdi class="tb-full">PT Dwi Nagarta Palma</bdi><abbr class="tb-short" title="PT Dwi Nagarta Palma">PT DNP</abbr></b></div>
  <span class="tb-sep" aria-hidden="true"></span>
  <label class="tb-act"><span class="sr">Pilih kegiatan</span><select id="topAct" aria-label="Pilih kegiatan"><option value="">Semua kegiatan</option></select></label>
  <div id="topDateHost" class="tb-date"></div>
@@ -50,7 +51,7 @@
   <div class="panel-kicker">Kegiatan &amp; layer</div>
   <button type="button" id="panelClose" class="panel-x" title="Tutup panel" aria-label="Tutup panel">&times;</button>
  </div>
- <details class="sec" id="secCari"><summary>Cari Kode Pokok</summary><div class="sec-body"><div class="kode-q"><input id="kodeQ" type="search" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="B11/R001/02" aria-label="Kode pokok (pohon)"><button id="kodeGo" type="button" class="btn-sec">Cari</button></div><div id="kodeRes" class="kode-res" role="status" aria-live="polite"></div><div class="kode-help">Format baku <b>B11/R001/02</b>. Format lama (B11/R1/2), huruf kecil, dan spasi tetap diterima.</div></div></details>
+ <details class="sec" id="secCari"><summary>Cari Kode Pokok</summary><div class="sec-body"><form id="kodeForm" class="kode-q" role="search" action="#" autocomplete="off" novalidate><input id="kodeQ" type="search" enterkeyhint="search" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="B11/R001/02" aria-label="Kode pokok (pohon)"><button id="kodeGo" type="submit" class="btn-sec">Cari</button></form><div id="kodeRes" class="kode-res" role="status" aria-live="polite"></div><div class="kode-help">Format baku <b>B11/R001/02</b>. Format lama (B11/R1/2), huruf kecil, dan spasi tetap diterima. Bisa sebagian: <b>B11</b>, <b>R001</b>, <b>B11/R001</b>.</div></div></details>
  <section class="sec sec-acts" aria-label="Daftar kegiatan">
   <div class="sec-h">Kegiatan <small id="kebunChip">Target = luas Batas Kebun DNP (288,66 ha)</small></div>
   <div id="actList" class="act-list"><div class="acts-load">Memuat ringkasan kegiatan…</div></div>
@@ -77,15 +78,15 @@
  <div id="dockResize" class="resize-y" title="Geser untuk ubah tinggi panel bawah" role="separator" aria-orientation="horizontal" aria-label="Ubah tinggi panel bawah"></div>
  <div class="dock-bar" role="tablist">
   <label class="dk-act"><span>Kegiatan</span><select id="dkAct" aria-label="Kegiatan yang ditampilkan di panel analitik"></select></label>
-  <button class="tab tab-lp" role="tab" data-tab="lap" title="Tabel laporan progres pengerjaan sesuai rentang tanggal terpilih (format laporan mingguan)">Laporan progres</button><button class="tab on" role="tab" data-tab="tren">Grafik</button><button class="tab" role="tab" data-tab="blok">Per blok</button><button class="tab" role="tab" data-tab="prod">Alat &amp; operator</button><button class="tab" role="tab" data-tab="tabel">Tabel data</button><button class="tab" role="tab" data-tab="pb">Semua kegiatan per blok</button>
+  <div class="dock-tabs-w"><button type="button" id="dockTabPrev" class="dock-tnav prv" aria-label="Tab sebelumnya" tabindex="-1">‹</button><div class="dock-tabs"><button class="tab tab-lp" role="tab" data-tab="lap" title="Tabel laporan progres pengerjaan sesuai rentang tanggal terpilih (format laporan mingguan)">Laporan progres</button><button class="tab on" role="tab" data-tab="tren">Grafik</button><button class="tab" role="tab" data-tab="blok">Per blok</button><button class="tab" role="tab" data-tab="prod">Alat &amp; operator</button><button class="tab" role="tab" data-tab="tabel">Tabel data</button><button class="tab" role="tab" data-tab="pb">Semua kegiatan per blok</button></div><button type="button" id="dockTabNext" class="dock-tnav nxt" aria-label="Tab berikutnya (geser)" tabindex="-1">›</button></div>
   <span class="dock-sp"></span><span class="dock-hint" id="dockHint"></span>
-  <button id="dockMax" class="dock-tg" type="button" title="Perbesar panel bawah" aria-pressed="false" aria-label="Perbesar panel bawah"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="dockFull" class="dock-tg dock-fsb" type="button" title="Perluas Layar Penuh" aria-pressed="false" aria-label="Perluas Layar Penuh"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="fs-t">Perluas Layar Penuh</span></button><button id="dockMax" class="dock-tg" type="button" title="Perbesar panel bawah" aria-pressed="false" aria-label="Perbesar panel bawah"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button id="dockToggle" class="dock-tg" aria-expanded="true" title="Tampilkan / sembunyikan analitik" aria-label="Analitik"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
  </div>
  <div class="dock-body"><div class="pane on" id="p-tren" role="tabpanel"></div><div class="pane" id="p-blok" role="tabpanel"></div><div class="pane" id="p-prod" role="tabpanel"></div><div class="pane" id="p-tabel" role="tabpanel"></div><div class="pane" id="p-pb" role="tabpanel"></div><div class="pane" id="p-lap" role="tabpanel" aria-label="Laporan progres"></div></div>
 </section>
 <footer id="statusbar"><span class="copy">© 2026 PT Dwi Nagarta Palma · Data: Divisi GIS</span><span class="coords"><span id="cLL">Lat –, Lng –</span><span id="cUTM"></span><span id="cZ"></span></span></footer>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
-<script src="vendor/proj4.js?v=202612110900"></script>
-<script src="https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js" integrity="sha384-2gzcIyrtB96QDjrxsFcJ1O461CWiXJ8fiHgIkJLwTgy4WTktHXTOXt4dviXz9Y5Q" crossorigin="anonymous"></script>
-<script src="login.js?v=202612110900"></script></body></html>
+<script src="vendor/leaflet/leaflet.js?v=202612141900"></script>
+<script src="vendor/proj4.js?v=202612141900"></script>
+<script src="vendor/polygon-clipping/polygon-clipping.umd.min.js?v=202612141900"></script>
+<script src="login.js?v=202612141900"></script></body></html>
